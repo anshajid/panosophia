@@ -120,6 +120,53 @@ grows out of Public-Key Cryptography. Depth is unlimited.
 
 ---
 
+## Adding a connection between two works
+
+`parent_id` places a work in its field. It cannot say that one work was *translated*, *refuted* or
+*built on* by another somewhere else on the tree — and those cross-civilisational links are much of
+the point of this project.
+
+They live in a second array, `connections`, at the bottom of the same file. Scroll past the closing
+`]` of `nodes` and you will find it.
+
+```json
+{
+  "from_id": "al-jabr",
+  "to_id": "fibonacci-liber-abaci",
+  "type": "transmitted",
+  "note": "Al-Khwarizmi's reckoning reached Latin Europe through translation — his treatise on Hindu-Arabic numerals survives only as the Latin Algoritmi de numero Indorum. Liber Abaci is where that arithmetic enters European commercial practice.",
+  "citation": "MacTutor History of Mathematics Archive, 'Abu Ja'far Muhammad ibn Musa Al-Khwarizmi'",
+  "citation_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Al-Khwarizmi/"
+}
+```
+
+| Field | What to put |
+| --- | --- |
+| `from_id` | The id of the **earlier** work — the one the idea came from. |
+| `to_id` | The id of the **later** work that received it. The arrow always runs earlier → later. |
+| `type` | One of `translated`, `built_on`, `refuted`, `influenced`, `transmitted`, `commented_on`. |
+| `note` | What actually passed between the two. "Related to" is not good enough — say what happened. |
+| `citation` / `citation_url` | Required, exactly as for a node. A connection is a historical claim. |
+
+**What makes a good connection**
+
+- A real, documented line of transmission — a translation, a commentary, a named refutation, a
+  method one author took from another.
+- Most valuable when it crosses a civilisation, a language or a domain. Greek → Arabic → Latin is
+  the archetype.
+
+**What is not a connection**
+
+- A parent-child relationship. If `to_id` already has `from_id` as its `parent_id`, the tree
+  already shows it and the validator will reject the edge.
+- Vague thematic resemblance — "both are about ethics" — or "these were written in the same
+  century". Contemporaneity is not influence.
+- A claim your citation does not actually make. Check that your source really asserts the link,
+  not merely that both works exist. Several plausible-sounding links were dropped while building
+  the current set for exactly this reason.
+
+---
+
 ## Sources: what counts, and what does not
 
 Every node needs a real source. This is the one rule with no exceptions — a node without a working
@@ -153,13 +200,22 @@ Every node needs a real source. This is the one rule with no exceptions — a no
 
 ### Check your link before you submit
 
-Open it in a private window and confirm it loads and says what you think it says. Two traps worth
-knowing about:
+Open it in a private window and confirm it loads and says what you think it says. **A page loading
+is not evidence that it is the right page.** Every one of these has actually happened while
+building this dataset:
 
-- Some sites return a normal-looking page for a URL that does not exist. Confirm the page is
-  actually about your subject.
-- Digital library identifiers are easy to mistype, and a wrong one usually lands on a real but
-  completely unrelated work.
+- **A site can return "200 OK" for an article that does not exist.** World History Encyclopedia
+  silently redirects an unknown slug to its search page. `/Ibn_Khaldun/` looks like a working
+  article URL; there is no such article. Check the URL in the address bar *after* the page settles —
+  if it now says `/search/`, the article is not there.
+- **A valid id can be a completely different work.** One article number checked during this pass
+  returned a real, well-formed page about a Lycian tomb rather than the Toledo School of
+  Translators. Digital-library identifiers are easy to mistype and rarely fail loudly.
+- **Do not assume a URL pattern.** MacTutor has a biography for many figures but not all — there is
+  none for Ibn al-Shāṭir. Guessing the pattern gives you a 404 at best and the wrong person at worst.
+- **Search the page for something only your subject would contain.** Searching a World History
+  Encyclopedia page for "encyclopedia" matches the site's own name in the header. Search for
+  "Yongle Dadian", not "encyclopedia".
 
 ---
 
@@ -229,7 +285,7 @@ node scripts/validate-data.js
 A successful run prints:
 
 ```
-✓ data/nodes.json is valid — 104 nodes (64 root, 8 trunk, 32 branch, 0 leaf).
+✓ data/nodes.json is valid — 127 nodes (86 root, 8 trunk, 33 branch, 0 leaf), 10 cross-connections.
 ```
 
 It also lists every node currently flagged `"verified": false`, so disputed entries stay visible.

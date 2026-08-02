@@ -15,9 +15,50 @@
       "type": "array",
       "description": "Every node in the tree, in any order.",
       "items": { "$ref": "#/definitions/node" }
+    },
+    "connections": {
+      "type": "array",
+      "description": "Cross-links between nodes that are NOT part of the tree hierarchy: one work translating, refuting, transmitting or influencing another somewhere else on the tree. Entirely separate from parent_id — these never affect where a node is drawn, only what is drawn on top. Optional.",
+      "items": { "$ref": "#/definitions/connection" }
     }
   },
   "definitions": {
+    "connection": {
+      "type": "object",
+      "description": "A directed edge from an earlier work to a later one that received, translated, built on or answered it.",
+      "required": ["from_id", "to_id", "type", "note", "citation", "citation_url"],
+      "additionalProperties": false,
+      "properties": {
+        "from_id": {
+          "type": "string",
+          "description": "The id of the earlier, influencing node — the source of the idea."
+        },
+        "to_id": {
+          "type": "string",
+          "description": "The id of the later node that received it. The arrow always runs earlier -> later."
+        },
+        "type": {
+          "type": "string",
+          "description": "How to_id relates to from_id: 'translated' (to_id is a translation or transmission of from_id), 'built_on', 'refuted', 'influenced', 'transmitted' (to_id carried from_id into another tradition), 'commented_on'.",
+          "enum": ["translated", "built_on", "refuted", "influenced", "transmitted", "commented_on"]
+        },
+        "note": {
+          "type": "string",
+          "description": "One or two sentences saying what actually passed between the two works. This is the point of the edge — 'related to' is not good enough.",
+          "minLength": 1
+        },
+        "citation": {
+          "type": "string",
+          "description": "REQUIRED. The source establishing that this link is real. A connection is a historical claim and needs evidence exactly as a node does.",
+          "minLength": 1
+        },
+        "citation_url": {
+          "type": "string",
+          "description": "REQUIRED. A working link to the source named in 'citation'.",
+          "pattern": "^https?://"
+        }
+      }
+    },
     "node": {
       "type": "object",
       "required": ["id", "title", "type", "parent_id", "description", "citation", "citation_url"],

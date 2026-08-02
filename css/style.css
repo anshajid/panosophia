@@ -14,6 +14,8 @@
   --c-branch: #6f9c5a;
   --c-leaf:   #9ed67a;
   --c-accent: #f2c66d;
+  --c-cross:    #8a9ff0;
+  --c-cross-hi: #c4d2ff;
 
   --panel-bg: rgba(18, 26, 23, 0.94);
 }
@@ -70,7 +72,10 @@ html, body {
 
 /* ---------- search ---------- */
 
-.search { position: relative; flex: 0 1 auto; min-width: 0; }
+/* The wrapper carries the width constraint, not the input. When the input held its own
+   min-width and the wrapper could shrink to 0, the input overflowed its container and
+   landed on top of the next button. */
+.search { position: relative; flex: 0 1 210px; min-width: 96px; }
 
 .search input {
   font: inherit;
@@ -80,9 +85,8 @@ html, body {
   border: 1px solid var(--rule);
   border-radius: 7px;
   padding: 6px 11px;
-  width: 210px;
-  max-width: 100%;
-  min-width: 96px;
+  width: 100%;
+  min-width: 0;
   outline: none;
 }
 .search input::placeholder { color: var(--ink-dim); }
@@ -136,6 +140,13 @@ html, body {
 .controls button:hover { background: rgba(58, 78, 66, .9); border-color: #40584b; }
 .controls button:active { transform: translateY(1px); }
 
+/* the connections toggle reads as pressed when the overlay is on */
+.controls button[aria-pressed="true"] {
+  background: rgba(74, 86, 140, .92);
+  border-color: var(--c-cross);
+  color: #eef1ff;
+}
+
 /* ---------- stage ---------- */
 
 .stage { position: absolute; inset: 0; }
@@ -160,6 +171,26 @@ html, body {
 }
 .link.to-root  { stroke: var(--c-root); opacity: .6; }
 .link.to-trunk { stroke: var(--c-trunk); }
+
+/* ---------- cross-connections (overlay) ----------
+   Deliberately unlike the parent-child lines: thinner, dashed, cool violet against
+   the green-and-amber tree, and arrowheaded so direction of influence is readable. */
+
+.cross {
+  fill: none;
+  stroke: var(--c-cross);
+  stroke-width: 1.6;
+  stroke-dasharray: 7 6;
+  opacity: .78;
+  pointer-events: stroke;
+  /* These arcs can span the whole tree — Euclid to Toledo is over 6,000px — so at a
+     zoom that fits both ends the stroke would otherwise render sub-pixel and vanish.
+     Keeping it in screen units means the overlay stays readable at every zoom. */
+  vector-effect: non-scaling-stroke;
+}
+.cross:hover { stroke: var(--c-cross-hi); opacity: 1; stroke-width: 2.4; }
+.cross-refuted { stroke-dasharray: 2 5; }
+.cross-arrow-head { fill: var(--c-cross); }
 
 .soil-line {
   stroke: #3a2c22;
@@ -352,6 +383,11 @@ html, body {
 .panel-links:empty { display: none; }
 .panel-links li { margin-top: 6px; font-size: 13px; }
 .panel-links a { color: var(--c-leaf); }
+
+/* Five controls plus the brand need roughly 900px. Below that, give the controls the
+   room by dropping the brand text progressively rather than letting anything collide. */
+@media (max-width: 900px) { .tagline { display: none; } }
+@media (max-width: 800px) { .brand h1 { display: none; } }
 
 @media (max-width: 640px) {
   .tagline, .hint, .legend { display: none; }

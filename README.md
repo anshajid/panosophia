@@ -11,9 +11,12 @@ The point is lineage. Clicking your way from *Organon* up to Formal Verification
 2,300-year line between them feel like one continuous thing, because it is.
 
 > **Status: early.** The data model and renderer are proven, and the tree is now populated with
-> **104 real, cited nodes covering the ancient world through roughly 1200 CE** — Mesopotamian,
-> Egyptian, Vedic and Indian, Chinese, Greek, Roman, Persian, Hebrew, early Christian and Islamic
-> Golden Age scholarship. Every node carries a working citation. See
+> **127 real, cited nodes covering the ancient world through roughly 1500 CE** — Mesopotamian,
+> Egyptian, Vedic and Indian, Chinese, Greek, Roman, Persian, Hebrew, early Christian, Islamic
+> Golden Age and post-Mongol scholarship, West African manuscript culture, Mesoamerica, and
+> European scholasticism and early humanism as one region among several. Plus **10 cited
+> cross-connections** tracing how those traditions actually reached each other. Every node and
+> every connection carries a working citation. See
 > [What this is not, yet](#what-this-is-not-yet).
 
 Coverage is deliberately **broad rather than deep** at this stage: foundational texts, domains and
@@ -36,8 +39,8 @@ Any equivalent works — `npx serve`, `php -S localhost:8000`, VS Code's Live Se
 
 ## Using the tree
 
-The page opens focused on a single domain at a readable zoom. At 104 nodes the whole tree is
-roughly 14:1 — legible only once you zoom into part of it — so the full view is something you ask
+The page opens focused on a single domain at a readable zoom. At 127 nodes the whole tree is
+roughly 10:1 — legible only once you zoom into part of it — so the full view is something you ask
 for rather than what you land on.
 
 | Action | How |
@@ -48,7 +51,22 @@ for rather than what you land on.
 | See details | Click a node — title, era, source, description, citation and links open in the side panel |
 | Collapse a subtree | Click the small **−** badge on the node's stem |
 | Expand it again | Click the **+** badge |
-| See everything at once | **Whole tree** — zooms out to fit all 104 nodes |
+| Show cross-civilisational links | **Connections** — off by default. See below. |
+| See everything at once | **Whole tree** — zooms out to fit every node |
+
+### Connections
+
+The tree hierarchy says where a work *sits*. It cannot say that Ibn Rushd was read by Latin
+Scholastics, that Euclid reached Europe through Arabic and the Toledo translators, or that
+al-Khwarizmi's algebra ended up in a Pisan merchant's handbook. Those are the links this project
+mostly exists to show, and they run sideways across the tree rather than up and down it.
+
+**Connections** draws them as a separate overlay: thin dashed violet arcs with an arrowhead
+pointing from the earlier work to the later one. Hover for what actually passed between the two.
+
+It is off by default — at this many nodes an always-on overlay is noise — and it is purely
+cosmetic: turning it on never moves a node. An arc appears only when both of its endpoints are
+visible, so collapsing a domain takes its connections with it.
 
 Collapsing a trunk hides both its branches *and* its roots — the whole domain folds away.
 
@@ -57,7 +75,7 @@ Collapsing a trunk hides both its branches *and* its roots — the whole domain 
 ```
 data/
   nodes.json      ← the tree. This is the file contributors edit.
-  schema.json     ← JSON Schema describing one node
+  schema.json     ← JSON Schema for a node and for a connection
 index.html        ← the whole app shell
 css/style.css
 js/app.js         ← D3 renderer
@@ -115,6 +133,29 @@ The renderer rebuilds the hierarchy from `parent_id` at load time. It lays out t
 share a canvas: an upward one for trunks, branches and leaves, and a downward one per domain for
 its foundational texts, shifted horizontally to sit directly beneath its trunk.
 
+### Connections are a second, separate structure
+
+`parent_id` says where a work sits. It deliberately cannot express "this was translated into Latin
+at Toledo" — that link crosses the tree sideways. Those live in their own array:
+
+```json
+{
+  "from_id": "ptolemy-almagest",
+  "to_id": "gherard-toledo-translations",
+  "type": "translated",
+  "note": "Gerard travelled to Toledo specifically because no Latin Almagest existed, learned Arabic to read it, and stayed to translate.",
+  "citation": "MacTutor History of Mathematics Archive, 'Gherard of Cremona'",
+  "citation_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Gherard/"
+}
+```
+
+The arrow always runs from the **earlier** work to the later one. `type` is one of `translated`,
+`built_on`, `refuted`, `influenced`, `transmitted`, `commented_on`.
+
+Connections never affect layout — every node sits exactly where the hierarchy puts it, whether the
+overlay is on or off. A connection needs a citation just as a node does, and the validator rejects
+any edge that merely restates a `parent_id` relationship.
+
 ## Deploying
 
 It is a static site, so GitHub Pages serves it as is: **Settings → Pages → Deploy from a branch →
@@ -128,12 +169,14 @@ the model is still settling:
 - accounts, authentication, or a database
 - voting, ranking, or an in-app review system
 - theming or a light mode
-- search and filtering — increasingly missed at 100+ nodes
-- **anything after ~1200 CE.** The tree currently stops in the high medieval period. No Renaissance,
-  no scientific revolution, no modern topics at the leaves.
-- **whole traditions still missing** — Mesoamerican, Japanese, Korean, Tibetan, sub-Saharan African,
-  and the Buddhist canon. These are gaps to be filled, not judgements about significance; each is
-  logged in [NOTES.md](NOTES.md).
+- **anything after ~1500 CE.** The tree stops around the end of the fifteenth century. No scientific
+  revolution, no Enlightenment, no modern topics at the leaves.
+- **no leaves at all yet.** Everything so far is roots, trunks and branches. The renderer handles
+  arbitrary depth — an earlier pass tested four levels — but no current node exercises it.
+- **whole traditions still missing** — Japanese, Korean, Tibetan, sub-Saharan African beyond
+  Timbuktu, and the Buddhist canon. Several individually significant works are also absent purely
+  because no citation could be confirmed for them, Ibn al-Nafīs and Rashīd al-Dīn among them. These
+  are gaps to be filled, not judgements about significance; each is logged in [NOTES.md](NOTES.md).
 
 ## Licence
 

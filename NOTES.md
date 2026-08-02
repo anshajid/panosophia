@@ -29,6 +29,8 @@ The validator prints this list on every run.
 | `charaka-samhita` | A redaction of older material with no secure date for either layer. | An Ayurvedic-studies reference distinguishing the layers. |
 | `sushruta-samhita` | Dating ranges over roughly a millennium depending on which layer is meant. | Same as above — a source that separates core from redaction. |
 | `nyaya-sutras` | The date range is broad and the attribution to Akṣapāda Gautama is traditional. | A reference on the Nyāya school's textual history. |
+| `dresden-codex` | The holding library itself hedges: the codex was "probably created in the north or northeast of Yucatán" in the "later post-classical period (ca. 1300-1521)". The dating rests on stylistic inference, not archaeological evidence. | A Maya-studies reference giving the current scholarly range and the basis for it. |
+| `sayana-rigveda-commentary` | The commentary itself is not in doubt, but the citation is a text edition and does not establish Sāyaṇa's dates or the usual attribution of his work to Vijayanagara patronage. The node asserts only "14th century". | A scholarly source for Sāyaṇa's dates and his position under Vijayanagara. |
 
 Anything moved to `"verified": true` should have its row deleted from this table in the same
 pull request.
@@ -56,9 +58,27 @@ are listed with what is needed so someone can finish the job.
 | Instructions of Ptahhotep | Philosophy / Ethics | Same. Egyptian wisdom literature is unrepresented. |
 | *Zhoubi Suanjing* (c. 100 BCE) | Astronomy / Mathematics | Dropped only to keep this pass near its size target; the citation is available. |
 
+Added during the 1200–1500 pass:
+
+| Intended node | Domain | What is needed |
+| --- | --- | --- |
+| Ibn al-Shāṭir, *Nihāyat al-Suʾl* (d. 1375) | Astronomy | MacTutor has no biography, and the accessible discussions are arXiv preprints rather than reference works. His non-Ptolemaic lunar and planetary models are a significant omission — they are the closest known precedent for Copernicus's device. |
+| Ibn al-Nafīs, commentary on the *Canon* (c. 1242) | Medicine | No verified citation found on the domains that resolve. This is the pulmonary-transit text and its absence is the biggest hole in the post-1200 medicine coverage. |
+| Rashīd al-Dīn, *Jāmiʿ al-Tawārīkh* (1307) | History | Same. An Ilkhanid world history that is arguably the first attempt at a genuinely global one. |
+| Kabīr, and Bhakti devotional poetry generally (15th c.) | Religion | No entry on the reference sites checked. The Indian subcontinent is currently represented in this window by mathematics (Mādhava) and by Sāyaṇa's commentary, but not by the Bhakti movement the brief called for. |
+| Vijayanagara-era scholarship as such | Several | No World History Encyclopedia article at the obvious slug; needs a different reference work. |
+| *Huangdi Neijing*, *Shennong Bencao Jing* | Medicine | Still outstanding from the previous pass. Chinese medicine remains unrepresented. |
+
 ---
 
 ## 3. Coverage gaps
+
+**Coverage now runs to c. 1500.** The 1200–1500 pass added post-Mongol Islamic scholarship
+(Ibn Khaldūn, Ibn Baṭṭūṭa, al-Ṭūsī, al-Kāshī, Ulugh Beg, Rūmī), early Ottoman work (Ali Qushjī),
+West Africa (the Timbuktu manuscript tradition), Yuan and Ming China (Guo Shoujing, Zhu Shijie,
+the *Yongle Dadian*), India (Mādhava's Kerala school, Sāyaṇa), Mesoamerica (the Dresden Codex,
+flagged as disputed) and Europe as one region among several rather than the centre (Aquinas,
+Ockham, Cusanus, Ficino, Petrarch, Fibonacci, Oresme, the Toledo translations).
 
 **Whole traditions still missing.** The brief called for breadth beyond the Western canon, and
 this pass delivers Mesopotamian, Egyptian, Indian, Chinese, Greek, Roman, Persian, Hebrew, early
@@ -128,6 +148,49 @@ is also shifted correctly now, so the two hierarchies stay consistent.)
 Verified at 0 detached links across initial load, subtree collapse, re-expand, collapse-all,
 expand-all and window resize.
 
+### Retuning for 127 nodes
+
+Going from 104 to 127 nodes (86 foundational texts, Philosophy alone carrying 24) widened the
+tree from 8,139px to **10,542px**, a 16.2:1 aspect ratio. Measured at that point: still **0 label
+collisions and 0 detached links**, so nothing was actually broken — the spreading and staggering
+held. Widening the spacing further would only have made the ratio worse.
+
+The useful move was the opposite one: pack the root fans *tighter* by staggering them over more
+rows. Same-row neighbours stay `ROOT_ROWS × DX_DOWN` apart, so adding a row buys a smaller
+horizontal step at no cost in clearance. Measured:
+
+| Config | Width | Ratio | Label collisions |
+| --- | --- | --- | --- |
+| `ROOT_ROWS 3, DX_DOWN 105` (as inherited) | 10,542px | 16.2:1 | 0 |
+| `ROOT_ROWS 4, DX_DOWN 82` | 8,888px | 12.6:1 | 0 |
+| **`ROOT_ROWS 5, DX_DOWN 68`** (shipped) | **7,933px** | **10.4:1** | **0** |
+
+So the tree is now *narrower with 23 more nodes than it was before* — 7,933px against the old
+8,139px — and the aspect ratio is better than it has ever been. The cost is a deeper root block
+(769px tall against 649px), which is cheap: vertical space was empty anyway.
+
+### Cross-connections
+
+A second relationship type, entirely separate from `parent_id`: `doc.connections`, an array of
+`{from_id, to_id, type, note, citation, citation_url}`. The arrow always runs from the earlier
+work to the later one, and `type` is one of `translated`, `built_on`, `refuted`, `influenced`,
+`transmitted`, `commented_on`.
+
+**They cannot affect the layout, by construction.** `layout()` never sees them. `renderCross()`
+reads finished node positions out of the frame and draws into its own `<g>` between the links and
+the nodes. Verified by capturing every node transform with the overlay off and on: byte-identical,
+and the view transform is untouched too.
+
+Other properties worth keeping true if this is extended:
+
+- **Off by default.** At 127 nodes an always-on overlay is noise; it is a thing you ask for.
+- An edge draws only when *both* endpoints are visible, so collapsing a domain takes its
+  cross-links with it (collapsing Mathematics drops 10 edges to 8; collapse-all drops to 0).
+- The validator rejects an edge that merely restates a `parent_id` relationship — that is what
+  makes this a genuinely separate structure rather than a second way to say the same thing.
+- Cross-links use `vector-effect: non-scaling-stroke`. Euclid to Toledo spans over 6,000px, so at
+  a zoom that fits both ends a normal stroke renders sub-pixel and the overlay silently vanishes.
+
 ### Navigation: what was decided
 
 The aspect ratio itself is unchanged — the tree is still about **13.8:1**, because all 64
@@ -187,3 +250,23 @@ Practical findings from assembling this pass, worth knowing before you spend an 
 - **Project Gutenberg ebook ids are easy to get wrong.** One candidate id checked during this pass
   turned out to be a First World War battalion history rather than the Rig Veda. Always confirm
   the title on the page.
+
+Found during the 1200–1500 pass — all three are ways a citation can look fine and be wrong:
+
+- **World History Encyclopedia silently redirects unknown slugs to its search page**, with HTTP
+  **200**. `/Ibn_Khaldun/` looks like a working article URL and is not one; there is no such
+  article. Checking the status code alone would have merged it. Always compare the *final* URL
+  against the one you asked for, and reject anything landing on `/search/`. All 104 citations
+  inherited from the previous pass were re-checked this way and are clean — the redirects they do
+  have go to real `disambiguation/` or case-normalised pages.
+- **A 200 can be an entirely different article.** `worldhistory.org/article/1584/...` returned a
+  real page about a Lycian tomb, not the Toledo School of Translators. Article ids are not stable
+  guesses.
+- **Keyword checks can match site furniture rather than content.** Grepping a World History
+  Encyclopedia page for "encyclopedia" matches the site's own name in every header and footer. When
+  checking that a page really covers your subject, grep for something that could only appear in the
+  body — "Yongle Dadian", not "encyclopedia".
+- **UNESCO (`whc.unesco.org`) returns 403** to automated checks, like Britannica and the British
+  Museum. The Timbuktu node cites World History Encyclopedia instead.
+- **MacTutor has no biography for every figure you would expect** — Ibn al-Shāṭir has none. Do not
+  assume a URL pattern that works for one name works for another; check it.

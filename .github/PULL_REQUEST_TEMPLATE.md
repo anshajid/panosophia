@@ -17,6 +17,13 @@
 - [ ] If the date or attribution is disputed, `"verified": false` is set and NOTES.md updated
 - [ ] Any `links` point at stable, freely readable pages
 
+## If you added a connection
+
+- [ ] `from_id` is the **earlier** work and `to_id` the later one
+- [ ] The `note` says what actually passed between them, not just that they are related
+- [ ] My citation genuinely asserts the link — not merely that both works exist
+- [ ] It is not already a `parent_id` relationship
+
 <!-- The "Validate tree data" check runs automatically. If it fails, click into it —
      it names the node and the problem in plain language. -->
 

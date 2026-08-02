@@ -134,6 +134,62 @@ for (const start of byId.values()) {
   }
 }
 
+// ---- connections ----------------------------------------------------------
+// Cross-links are a second, independent relationship. They are checked on their own
+// terms: they must join two real nodes, must not merely restate a parent_id edge,
+// and — like every other claim on the tree — must cite a source.
+
+const CONNECTION_TYPES = ["translated", "built_on", "refuted", "influenced", "transmitted", "commented_on"];
+const connections = doc.connections === undefined ? [] : doc.connections;
+
+if (!Array.isArray(connections)) {
+  err("connections", "must be an array if present.");
+} else {
+  const seenEdge = new Set();
+
+  connections.forEach((c, i) => {
+    const label = c && c.from_id && c.to_id ? `${c.from_id} -> ${c.to_id}` : `connections[${i}]`;
+
+    if (!c || typeof c !== "object" || Array.isArray(c)) {
+      err(label, "is not an object.");
+      return;
+    }
+
+    if (typeof c.from_id !== "string" || !c.from_id) err(label, "is missing \"from_id\".");
+    else if (!byId.has(c.from_id)) err(label, `from_id "${c.from_id}" does not match any node.`);
+
+    if (typeof c.to_id !== "string" || !c.to_id) err(label, "is missing \"to_id\".");
+    else if (!byId.has(c.to_id)) err(label, `to_id "${c.to_id}" does not match any node.`);
+
+    if (c.from_id && c.from_id === c.to_id) err(label, "connects a node to itself.");
+
+    if (!CONNECTION_TYPES.includes(c.type)) {
+      err(label, `type must be one of ${CONNECTION_TYPES.join(", ")} (got ${JSON.stringify(c.type)}).`);
+    }
+    if (typeof c.note !== "string" || !c.note.trim()) {
+      err(label, "is missing a \"note\" saying what actually passed between the two works.");
+    }
+    if (typeof c.citation !== "string" || !c.citation.trim()) {
+      err(label, "is missing a \"citation\". A connection is a historical claim and needs a source.");
+    }
+    if (typeof c.citation_url !== "string" || !/^https?:\/\//.test(c.citation_url || "")) {
+      err(label, "needs a \"citation_url\" starting with http:// or https://.");
+    }
+
+    // A cross-link that just repeats the hierarchy adds nothing and would draw a
+    // second line on top of an existing branch.
+    const from = byId.get(c.from_id);
+    const to = byId.get(c.to_id);
+    if (from && to && (from.parent_id === to.id || to.parent_id === from.id)) {
+      err(label, "already exists as a parent_id relationship — connections are for links *outside* the tree hierarchy.");
+    }
+
+    const key = `${c.from_id}|${c.to_id}|${c.type}`;
+    if (seenEdge.has(key)) err(label, `duplicate connection (${c.type}).`);
+    seenEdge.add(key);
+  });
+}
+
 // ---- report ---------------------------------------------------------------
 
 const trunkCount = nodes.filter((n) => n && n.type === "trunk").length;
@@ -159,4 +215,7 @@ if (unverified.length) {
 }
 
 const counts = TYPES.map((t) => `${nodes.filter((n) => n.type === t).length} ${t}`).join(", ");
-console.log(`\n✓ data/nodes.json is valid — ${nodes.length} nodes (${counts}).\n`);
+const connSummary = Array.isArray(connections) && connections.length
+  ? `, ${connections.length} cross-connection${connections.length === 1 ? "" : "s"}`
+  : "";
+console.log(`\n✓ data/nodes.json is valid — ${nodes.length} nodes (${counts})${connSummary}.\n`);

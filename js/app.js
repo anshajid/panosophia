@@ -25,7 +25,7 @@
   var SOIL_Y    = 0;     // the ground line
   var ROOT_GAP  = 120;   // how far the first rank of roots sits below the soil
   var DY_DOWN   = 125;   // vertical gap between root levels
-  var DX_DOWN   = 105;   // horizontal gap between root siblings
+  var DX_DOWN   = 68;    // horizontal gap between root siblings
   var TRUNK_GAP = 90;    // clear space demanded between two domains' widest points
 
   /* Foundational-text titles are long, so at one node per row they need ~220px of clear
@@ -33,7 +33,7 @@
      successive sibling onto one of ROOT_ROWS staggered rows lets them pack far tighter:
      same-row neighbours end up ROOT_ROWS * DX_DOWN apart. It also happens to look more
      like a root system than a single straight rank does. */
-  var ROOT_ROWS   = 3;
+  var ROOT_ROWS   = 5;
   var ROOT_STAGGER = 58; // vertical offset between staggered root rows
 
   var RADIUS = { trunk: 13, branch: 9, leaf: 6, root: 8 };
@@ -50,13 +50,29 @@
   var collapsed = new Set();   // ids whose children are hidden
   var selectedId = null;
   var lastFrame = null;        // most recent layout(), for the view helpers
+  var crossLinks = [];         // doc.connections — the overlay, never part of layout
+  var showCross = false;       // off by default: at this node count they are noise
 
   // ------------------------------------------------------------------ canvas
 
   var svg = d3.select("#tree");
+
+  /* Arrowhead for the cross-connection overlay. Its own marker so the dashed
+     overlay never inherits anything from the parent-child lines. */
+  svg.append("defs").append("marker")
+    .attr("id", "cross-arrow")
+    .attr("viewBox", "0 0 10 10")
+    .attr("refX", 9).attr("refY", 5)
+    .attr("markerWidth", 5).attr("markerHeight", 5)
+    .attr("orient", "auto-start-reverse")
+    .append("path")
+    .attr("d", "M0,0 L10,5 L0,10 z")
+    .attr("class", "cross-arrow-head");
+
   var viewport = svg.append("g").attr("class", "viewport");
   var gSoil  = viewport.append("g");
   var gLinks = viewport.append("g");
+  var gCross = viewport.append("g").attr("class", "cross-layer");  // above links, below nodes
   var gNodes = viewport.append("g");
 
   var zoom = d3.zoom()
@@ -81,6 +97,7 @@
       var nodes = (doc && doc.nodes) || [];
       if (!nodes.length) throw new Error("data/nodes.json contains no nodes.");
       index(nodes);
+      crossLinks = Array.isArray(doc.connections) ? doc.connections : [];
       d3.select("#loading").attr("hidden", true);
       render(false);
       // Open on one domain, readable. "Whole tree" zooms out to everything.
@@ -321,6 +338,7 @@
     };
 
     drawSoil(frame.nodes, t);
+    renderCross(frame, t);
 
     // --- links ---
     gLinks.selectAll("path.link")
@@ -399,6 +417,61 @@
       })
       .select("text")
       .text(function (d) { return collapsed.has(d.id) ? "+" : "−"; });
+  }
+
+  /* ---------------------------------------------------------- cross-connections
+   *
+   * A pure overlay. It reads finished node positions out of the frame and draws on
+   * top; nothing here is visible to layout(), spreadTrunks() or the staggering, so
+   * turning it on cannot move a single node. An edge is drawn only when both of its
+   * endpoints are on screen — collapse a domain and its cross-links leave with it.
+   *
+   * Drawn as a shallow arc bowing *below* the root systems, where the canvas is
+   * empty, so the dashed overlay never has to fight the parent-child curves.
+   */
+  function crossPath(s, t2) {
+    var dx = t2.x - s.x;
+    var bow = Math.max(70, Math.min(Math.abs(dx) * 0.16, 380));
+    var baseY = Math.max(s.y, t2.y);
+    return "M" + s.x + "," + s.y +
+           "C" + (s.x + dx * 0.25) + "," + (baseY + bow) + " " +
+                 (s.x + dx * 0.75) + "," + (baseY + bow) + " " +
+                 t2.x + "," + t2.y;
+  }
+
+  function renderCross(frame, t) {
+    var pos = new Map();
+    frame.nodes.forEach(function (n) { pos.set(n.id, n); });
+
+    var visible = !showCross ? [] : crossLinks.filter(function (c) {
+      return pos.has(c.from_id) && pos.has(c.to_id);
+    }).map(function (c) {
+      return { id: c.from_id + "~" + c.to_id + "~" + c.type, c: c,
+               s: pos.get(c.from_id), t: pos.get(c.to_id) };
+    });
+
+    gCross.selectAll("path.cross")
+      .data(visible, function (d) { return d.id; })
+      .join(
+        function (enter) {
+          var p = enter.append("path")
+            .attr("class", function (d) { return "cross cross-" + d.c.type; })
+            .attr("marker-end", "url(#cross-arrow)")
+            .attr("d", function (d) { return crossPath(d.s, d.t); })
+            .attr("opacity", 0);
+          p.append("title").text(function (d) {
+            var a = byId.get(d.c.from_id), b = byId.get(d.c.to_id);
+            return (a ? a.title : d.c.from_id) + "  →  " + (b ? b.title : d.c.to_id) +
+                   "\n" + d.c.type.replace("_", " ") + " — " + d.c.note;
+          });
+          return p;
+        },
+        function (update) { return update; },
+        function (exit) { return t(exit.attr("pointer-events", "none")).attr("opacity", 0).remove(); }
+      )
+      .call(function (sel) {
+        t(sel).attr("opacity", null).attr("d", function (d) { return crossPath(d.s, d.t); });
+      });
   }
 
   function drawSoil(nodes, t) {
@@ -620,6 +693,18 @@
   });
 
   d3.select("#btn-whole-tree").on("click", function () { fitToScreen(); });
+
+  /* Toggling the overlay redraws only the overlay layer. It deliberately does not
+     re-run layout, refit the view, or touch the collapse set — turning connections
+     on should never move the tree under the reader. */
+  d3.select("#btn-connections").on("click", function () {
+    showCross = !showCross;
+    d3.select(this).attr("aria-pressed", showCross ? "true" : "false");
+    var ms = motionMs(DUR);
+    renderCross(lastFrame || { nodes: [] }, function (sel) {
+      return ms > 0 ? sel.transition().duration(ms).ease(d3.easeCubicInOut) : sel;
+    });
+  });
   d3.select("#panel-close").on("click", closePanel);
 
   // ------------------------------------------------------------------ search
