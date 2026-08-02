@@ -60,6 +60,20 @@ for (const [i, n] of nodes.entries()) {
   if (!("parent_id" in n)) err(label, "must declare \"parent_id\" (use null for a trunk).");
   else if (n.parent_id !== null && typeof n.parent_id !== "string") err(label, "parent_id must be a string or null.");
 
+  // Every claim on the tree has to be traceable to a real source.
+  if (typeof n.citation !== "string" || !n.citation.trim()) {
+    err(label, "is missing a \"citation\". Every node must name a real source — a primary text edition, an academic work, a reputable encyclopedia entry, or a library/museum catalogue record.");
+  }
+  if (typeof n.citation_url !== "string" || !n.citation_url.trim()) {
+    err(label, "is missing a \"citation_url\". Link to the source named in \"citation\".");
+  } else if (!/^https?:\/\//.test(n.citation_url)) {
+    err(label, `citation_url must start with http:// or https:// (got "${n.citation_url}").`);
+  }
+
+  if (n.verified !== undefined && typeof n.verified !== "boolean") {
+    err(label, "\"verified\" must be true or false.");
+  }
+
   if (n.links !== undefined) {
     if (!Array.isArray(n.links)) {
       err(label, "\"links\" must be an array.");
@@ -135,6 +149,13 @@ if (errors.length) {
   console.error(errors.join("\n"));
   console.error("\nFix the errors above, then run this again.\n");
   process.exit(1);
+}
+
+const unverified = nodes.filter((n) => n.verified === false);
+if (unverified.length) {
+  console.log(`${unverified.length} node(s) marked "verified": false — disputed date or attribution, awaiting review:`);
+  console.log(unverified.map((n) => `  ? ${n.id} (${n.era || "no era"})`).join("\n"));
+  console.log("These render normally but must be listed in NOTES.md rather than treated as settled fact.\n");
 }
 
 const counts = TYPES.map((t) => `${nodes.filter((n) => n.type === t).length} ${t}`).join(", ");

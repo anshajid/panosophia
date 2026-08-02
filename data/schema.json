@@ -20,7 +20,7 @@
   "definitions": {
     "node": {
       "type": "object",
-      "required": ["id", "title", "type", "parent_id", "description"],
+      "required": ["id", "title", "type", "parent_id", "description", "citation", "citation_url"],
       "additionalProperties": false,
       "properties": {
         "id": {
@@ -46,25 +46,44 @@
         },
         "era": {
           "type": ["string", "null"],
-          "description": "Free-text time period. Use 'c.' for approximate, BCE/CE for ancient work.",
-          "examples": ["c. 300 BCE", "1830s", "20th century", "Contemporary"]
+          "description": "Free-text time period. Use 'c.' for approximate, BCE/CE for ancient work. Give a range rather than a false single date when a work was compiled over time.",
+          "examples": ["c. 300 BCE", "1687", "c. 100 BCE - 200 CE", "Contemporary"]
         },
         "description": {
           "type": "string",
-          "description": "One or two plain sentences explaining what this is and why it belongs here. Written for a curious non-specialist.",
+          "description": "One or two plain sentences explaining what this is and why it belongs here. Written for a curious non-specialist, in your own words.",
           "minLength": 1
         },
         "source": {
           "type": ["string", "null"],
-          "description": "For root nodes, the title of the foundational work. Usually null for trunks, branches and leaves."
+          "description": "For root nodes, the title of the foundational work, transliterated where relevant. Usually null for trunks, branches and leaves."
         },
         "author": {
           "type": ["string", "null"],
-          "description": "For root nodes, who wrote the work. Use 'Unknown' or 'Attributed to X' when authorship is uncertain."
+          "description": "For root nodes, who wrote the work. Use 'Unknown', 'Traditionally attributed to X' or 'Compiled over generations' when authorship is uncertain — never present a traditional attribution as established fact."
+        },
+        "citation": {
+          "type": "string",
+          "description": "REQUIRED. The human-readable source backing the facts in this node: a primary text edition, an academic reference work, a reputable encyclopedia entry, or an institutional library/museum catalogue record. Name the work and publisher, not just a website.",
+          "minLength": 1,
+          "examples": [
+            "Stanford Encyclopedia of Philosophy, 'Ibn Sina's Metaphysics'",
+            "MacTutor History of Mathematics Archive, University of St Andrews"
+          ]
+        },
+        "citation_url": {
+          "type": "string",
+          "description": "REQUIRED. A working link to the source named in 'citation'. Must resolve; must not be a blog, a content farm, or an AI-generated summary.",
+          "pattern": "^https?://"
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Whether the era and authorship of this node are settled enough to present as fact. Set to false when the date or attribution is genuinely disputed — the node still renders, but it is listed for review in NOTES.md rather than treated as established. Defaults to true when absent.",
+          "default": true
         },
         "links": {
           "type": "array",
-          "description": "Optional further reading. Prefer stable, free, non-paywalled sources.",
+          "description": "Optional further reading, in addition to the required citation. Prefer stable, free, non-paywalled sources.",
           "items": {
             "type": "object",
             "required": ["label", "url"],

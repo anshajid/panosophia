@@ -6,10 +6,15 @@
 
 ## Checklist
 
+- [ ] `citation` names a real source and `citation_url` links to it
+- [ ] I opened the `citation_url` myself and confirmed it loads and is about this subject
+- [ ] The source is a primary text edition, academic work, reputable encyclopedia, or institutional
+      catalogue — not a blog, a listicle, or an unsourced AI summary
 - [ ] The `id` is lowercase-with-hyphens and not already used
 - [ ] `parent_id` points at a node that exists (or is `null`, and the node is a `trunk`)
 - [ ] The description is in my own words, not pasted from another source
 - [ ] For a foundational text: `source` and `author` are filled in
+- [ ] If the date or attribution is disputed, `"verified": false` is set and NOTES.md updated
 - [ ] Any `links` point at stable, freely readable pages
 
 <!-- The "Validate tree data" check runs automatically. If it fails, click into it —

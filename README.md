@@ -10,9 +10,15 @@ An explorable map of human knowledge, drawn literally as a tree.
 The point is lineage. Clicking your way from *Organon* up to Formal Verification should make the
 2,300-year line between them feel like one continuous thing, because it is.
 
-> **Status: proof of concept.** The data model and the rendering pipeline work end to end, on a
-> deliberately small seed dataset of 24 nodes across two domains. Content scale, review workflow
-> and everything else come after. See [What this is not, yet](#what-this-is-not-yet).
+> **Status: early.** The data model and renderer are proven, and the tree is now populated with
+> **104 real, cited nodes covering the ancient world through roughly 1200 CE** — Mesopotamian,
+> Egyptian, Vedic and Indian, Chinese, Greek, Roman, Persian, Hebrew, early Christian and Islamic
+> Golden Age scholarship. Every node carries a working citation. See
+> [What this is not, yet](#what-this-is-not-yet).
+
+Coverage is deliberately **broad rather than deep** at this stage: foundational texts, domains and
+fields, with modern leaf-level topics still to come. Known gaps and disputed entries are tracked
+openly in [NOTES.md](NOTES.md).
 
 ## Run it locally
 
@@ -75,17 +81,25 @@ Every node is a flat entry in an array, connected to its parent by `parent_id`:
 
 ```json
 {
-  "id": "group-theory",
-  "title": "Group Theory",
-  "type": "leaf",
-  "parent_id": "algebra",
-  "era": "1830s - present",
-  "description": "The mathematics of symmetry: the set of transformations that leave something unchanged.",
-  "source": null,
-  "author": null,
+  "id": "brahmasphutasiddhanta",
+  "title": "Brāhmasphuṭasiddhānta",
+  "type": "root",
+  "parent_id": "mathematics",
+  "era": "628 CE",
+  "description": "Gives rules for arithmetic with zero and with negative quantities, treating debt and fortune as signed numbers.",
+  "source": "Brāhmasphuṭasiddhānta",
+  "author": "Brahmagupta",
+  "citation": "MacTutor History of Mathematics Archive, 'Brahmagupta'",
+  "citation_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brahmagupta/",
+  "verified": true,
   "links": []
 }
 ```
+
+**Every node must carry a real, working citation** — a primary text edition, an academic reference,
+a reputable encyclopedia entry, or an institutional catalogue record. The validator rejects any node
+without one. Where a date or attribution is genuinely disputed, the node is marked
+`"verified": false` and listed in [NOTES.md](NOTES.md) rather than presented as settled fact.
 
 Flat, not nested, on purpose. Nested JSON means every contribution touches a deeply indented
 region of a huge file and conflicts with every other open pull request. A flat array means one
@@ -109,10 +123,12 @@ the model is still settling:
 - accounts, authentication, or a database
 - voting, ranking, or an in-app review system
 - theming or a light mode
-- search and filtering
-- hundreds of nodes — the seed data is sized to test the renderer, not to be comprehensive
-
-Content scale comes next, once the schema has survived contact with real contributors.
+- search and filtering — increasingly missed at 100+ nodes
+- **anything after ~1200 CE.** The tree currently stops in the high medieval period. No Renaissance,
+  no scientific revolution, no modern topics at the leaves.
+- **whole traditions still missing** — Mesoamerican, Japanese, Korean, Tibetan, sub-Saharan African,
+  and the Buddhist canon. These are gaps to be filled, not judgements about significance; each is
+  logged in [NOTES.md](NOTES.md).
 
 ## Licence
 

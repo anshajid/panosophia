@@ -7,8 +7,9 @@
  *   roots   — for each node with root-type children, a downward layout of the
  *             foundational texts, drawn below the soil line
  *
- * The two are stitched together by shifting each root subtree horizontally so it
- * sits directly beneath the trunk it belongs to.
+ * The two are stitched together by shifting each root subtree horizontally so it sits
+ * directly beneath the trunk it belongs to, and then spreading the trunks apart until
+ * no domain's root system overlaps its neighbour's.
  *
  * No build step, no framework. D3 v7 is vendored in /vendor.
  */
@@ -24,7 +25,16 @@
   var SOIL_Y    = 0;     // the ground line
   var ROOT_GAP  = 120;   // how far the first rank of roots sits below the soil
   var DY_DOWN   = 125;   // vertical gap between root levels
-  var DX_DOWN   = 235;   // horizontal gap between root siblings
+  var DX_DOWN   = 105;   // horizontal gap between root siblings
+  var TRUNK_GAP = 90;    // clear space demanded between two domains' widest points
+
+  /* Foundational-text titles are long, so at one node per row they need ~220px of clear
+     width each and a domain with a dozen texts becomes absurdly wide. Dropping each
+     successive sibling onto one of ROOT_ROWS staggered rows lets them pack far tighter:
+     same-row neighbours end up ROOT_ROWS * DX_DOWN apart. It also happens to look more
+     like a root system than a single straight rank does. */
+  var ROOT_ROWS   = 3;
+  var ROOT_STAGGER = 58; // vertical offset between staggered root rows
 
   var RADIUS = { trunk: 13, branch: 9, leaf: 6, root: 8 };
   var STROKE = { trunk: 8, branch: 4.5, leaf: 2.5, root: 4 };
@@ -135,13 +145,8 @@
       h.sy = h.depth <= 1 ? TRUNK_Y : TRUNK_Y - (h.depth - 1) * DY_UP;
     });
 
-    aerial.descendants().forEach(function (h) {
-      if (h.depth === 0) return;                 // synthetic ground node is never drawn
-      laidNodes.push(mark(h));
-      if (h.depth > 1) laidLinks.push(link(h.parent, h));
-    });
-
     // --- roots: one downward layout per node that has foundational texts ---
+    var rootSubs = [];
     aerial.descendants().forEach(function (h) {
       if (h.depth === 0) return;
       var books = rootKids(h.data);
@@ -155,15 +160,33 @@
         .nodeSize([DX_DOWN, DY_DOWN])
         .separation(function (a, b) { return a.parent === b.parent ? 1 : 1.3; })(sub);
 
-      var shift = h.sx - sub.x;  // slide the whole root system under its trunk
+      var shift = h.sx - sub.x;  // slide the whole root system under its anchor
 
       sub.each(function (r) {
         r.sx = r.x + shift;
+        if (r.depth === 0) { r.sy = h.sy; return; }
         // All foundational texts live below the soil, however deep their anchor is.
-        r.sy = r.depth === 0 ? h.sy : ROOT_GAP + (r.depth - 1) * DY_DOWN;
+        var rank = r.parent && r.parent.children ? r.parent.children.indexOf(r) : 0;
+        r.sy = ROOT_GAP + (r.depth - 1) * DY_DOWN + (rank % ROOT_ROWS) * ROOT_STAGGER;
       });
 
-      sub.descendants().forEach(function (r) {
+      rootSubs.push({ anchor: h, sub: sub });
+    });
+
+    /* d3.tree keeps sibling *aerial* subtrees apart, but it knows nothing about the
+       root systems hanging below each trunk — those are laid out separately and can be
+       far wider than the branches above them. Without this pass, one domain's
+       foundational texts run straight through its neighbour's. */
+    spreadTrunks(aerial, rootSubs);
+
+    aerial.descendants().forEach(function (h) {
+      if (h.depth === 0) return;                 // synthetic ground node is never drawn
+      laidNodes.push(mark(h));
+      if (h.depth > 1) laidLinks.push(link(h.parent, h));
+    });
+
+    rootSubs.forEach(function (entry) {
+      entry.sub.descendants().forEach(function (r) {
         if (r.depth === 0) return;               // the anchor is already drawn by the aerial pass
         laidNodes.push(mark(r));
         laidLinks.push(link(r.parent, r));
@@ -171,6 +194,64 @@
     });
 
     return { nodes: laidNodes, links: laidLinks };
+  }
+
+  /* Rough half-width of a node's rendered label, in layout units. Labels are centred,
+     so this is what a node actually occupies horizontally — usually much more than the
+     dot itself, and the reason long book titles collide. */
+  function halfLabel(data) {
+    var chars = Math.min(data.title.length, 30);
+    var perChar = data.type === "trunk" ? 8.2 : 6.9;
+    return (chars * perChar) / 2 + 12;
+  }
+
+  /* Walk the trunks left to right and push each one right until neither its branches nor
+     its root system overlaps the previous trunk's. Shifts are cumulative, so ordering is
+     preserved and a shift can never introduce a new collision to the left. */
+  function spreadTrunks(aerial, rootSubs) {
+    var trunkNodes = aerial.children || [];
+    if (trunkNodes.length < 2) return;
+
+    var subsByAnchor = new Map();
+    rootSubs.forEach(function (entry) {
+      var key = entry.anchor;
+      if (!subsByAnchor.has(key)) subsByAnchor.set(key, []);
+      subsByAnchor.get(key).push(entry.sub);
+    });
+
+    var shift = 0;
+    var prevRight = null;
+
+    trunkNodes.forEach(function (t) {
+      // every node that moves when this trunk moves
+      var members = t.descendants();
+      var subs = [];
+      members.forEach(function (m) {
+        (subsByAnchor.get(m) || []).forEach(function (s) { subs.push(s); });
+      });
+
+      var left = Infinity;
+      var right = -Infinity;
+      var note = function (h) {
+        left = Math.min(left, h.sx - halfLabel(h.data));
+        right = Math.max(right, h.sx + halfLabel(h.data));
+      };
+      members.forEach(note);
+      subs.forEach(function (s) { s.descendants().forEach(note); });
+
+      if (prevRight !== null && left + shift < prevRight + TRUNK_GAP) {
+        shift += (prevRight + TRUNK_GAP) - (left + shift);
+      }
+
+      if (shift !== 0) {
+        members.forEach(function (h) { h.sx += shift; });
+        subs.forEach(function (s) {
+          s.descendants().forEach(function (r) { if (r.depth > 0) r.sx += shift; });
+        });
+      }
+
+      prevRight = right + shift;
+    });
   }
 
   function mark(h) {
@@ -391,6 +472,11 @@
     d3.select("#panel-source").text(src);
 
     d3.select("#panel-desc").text(n.description || "");
+    d3.select("#panel-disputed").attr("hidden", n.verified === false ? null : true);
+
+    d3.select("#panel-citation-link")
+      .attr("href", n.citation_url || null)
+      .text(n.citation || "—");
 
     var chain = lineage(n);
     var childCount = (kids.get(n.id) || []).length;
