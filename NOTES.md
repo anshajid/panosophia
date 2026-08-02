@@ -1,7 +1,8 @@
 # Review notes
 
-Working notes for maintainers. Three things live here: nodes whose date or attribution is
-**not settled**, entries that were **researched but not merged**, and known **coverage gaps**.
+Working notes for maintainers: nodes whose date or attribution is **not settled**, entries that
+were **researched but not merged**, known **coverage gaps**, and the **layout and navigation**
+decisions that the current node count forced, along with the traps found along the way.
 
 Nothing in this file is a to-do for contributors in general — if you want to help with something
 here, say so on the issue first so two people don't redo the same research.
@@ -83,7 +84,7 @@ Christian and Islamic material. Still absent:
 
 ---
 
-## 5. Layout at this scale
+## 4. Layout and navigation at this scale
 
 Going from 24 to 104 nodes broke the layout, and the fix is worth understanding before the tree
 grows again.
@@ -107,23 +108,69 @@ wider than its branches and ran straight through the neighbouring domains. Measu
 Result: **0 label collisions**, and the tree is 8,139px wide rather than the 16,488px that trunk
 spreading alone would have required.
 
-**What is still unresolved.** The tree is about **13.8:1** — very wide and very short, because all
-64 foundational texts sit at essentially one depth. "Recentre" fits the whole width, which at this
-aspect ratio means everything is too small to read. Options, roughly in order of effort:
+### The detached-link regression
 
-- Make the default view open at a readable zoom on one domain rather than fitting everything.
-- Add search / jump-to-node — the most-missed feature at this size.
+The trunk-spreading pass above shipped with a bug: **54 of 96 links were drawn from stale
+coordinates**, all at their source end, all root links. Mathematics — the leftmost trunk, which
+never moves — was correct, and the error grew with each trunk's cumulative shift, reaching 1,892px
+at Religion & Theology.
+
+Cause: a root system is built with `d3.hierarchy(h.data, …)`, which creates a **new root node
+object** that merely wraps the same data as the aerial trunk node. `spreadTrunks()` moved the
+trunk and the books but skipped that anchor copy, on the mistaken assumption it was the same
+object as the trunk. Links had already copied their source coordinate off it.
+
+Fixed at the source rather than patched: `link()` now records only `sourceId`/`targetId`, and
+coordinates are resolved from the finished node positions at the end of `layout()`. A link can no
+longer disagree with the node it joins, whatever repositioning pass runs later. (The anchor copy
+is also shifted correctly now, so the two hierarchies stay consistent.)
+
+Verified at 0 detached links across initial load, subtree collapse, re-expand, collapse-all,
+expand-all and window resize.
+
+### Navigation: what was decided
+
+The aspect ratio itself is unchanged — the tree is still about **13.8:1**, because all 64
+foundational texts sit at essentially one depth. What changed is that fitting all of it is no
+longer the default:
+
+- **The page opens on one domain** (the first trunk) at a readable zoom, via `focusDomain()`.
+- **Search / jump-to-node** is in the top bar, focusable with `/`. It folds diacritics, so
+  `aryabhatiya` finds *Āryabhaṭīya* and `susruta` finds *Suśruta Saṃhitā*; it also matches on
+  author. Choosing a result expands any collapsed ancestor, centres the node, selects it and opens
+  its detail panel.
+- **"Recentre" became "Whole tree"** — the same fit-everything action, now framed as a deliberate
+  zoom-out rather than the state you land in.
+- **Resize no longer refits.** It used to snap back to the whole tree, which would now throw a
+  reader out of the domain they were reading. **"Expand all" no longer refits** either, for the
+  same reason; "Collapse all" still does, because with only trunks left there is nothing to see at
+  the previous zoom.
+
+Still open, if the tree gets wider:
+
 - Let a domain's roots wrap into a deeper block instead of a wide fan.
-- Reconsider whether 8 trunks on one horizontal ground line is the right top-level arrangement
-  at all. A radial layout would trade width for density.
+- Reconsider whether 8 trunks on one horizontal ground line is the right top-level arrangement at
+  all. A radial layout would trade width for density.
 
 **Densest trunks today** (roots attached): Philosophy 19, Religion & Theology 10, Mathematics 10,
 Medicine 7, Law & Governance 6, History 6, Astronomy 3, Language 3. Philosophy is the one to watch —
 it is already carrying most of the width, and it is the trunk most likely to grow next.
 
+### Two traps that cost time here
+
+- **The top bar wraps if you are not careful.** Adding the search box pushed the buttons onto a
+  second row that overlapped the canvas, and `align-content: stretch` then inflated the first row
+  to 77px tall, putting controls where nothing looked clickable. `.controls` is now
+  `flex-wrap: nowrap` with the input absorbing the squeeze. Check the top bar at ~620px wide after
+  touching it.
+- **Browsers cache `app.js` and `index.html` hard on localhost**, and a stale script makes a
+  correct fix look like a failed one — it did exactly that twice here. `.claude/dev-server.js`
+  (gitignored) serves the site with `no-store` for verification runs; `.claude/launch.json` points
+  at it. Contributors using `python3 -m http.server` should hard-refresh after editing code.
+
 ---
 
-## 4. Notes on citation sources
+## 5. Notes on citation sources
 
 Practical findings from assembling this pass, worth knowing before you spend an afternoon on it:
 

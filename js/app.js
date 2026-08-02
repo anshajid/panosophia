@@ -49,6 +49,7 @@
   var trunks = [];             // nodes with parent_id === null
   var collapsed = new Set();   // ids whose children are hidden
   var selectedId = null;
+  var lastFrame = null;        // most recent layout(), for the view helpers
 
   // ------------------------------------------------------------------ canvas
 
@@ -82,7 +83,8 @@
       index(nodes);
       d3.select("#loading").attr("hidden", true);
       render(false);
-      fitToScreen(0);
+      // Open on one domain, readable. "Whole tree" zooms out to everything.
+      if (!(trunks[0] && focusDomain(trunks[0].id, 0))) fitToScreen(0);
     })
     .catch(function (err) {
       d3.select("#loading")
@@ -193,6 +195,23 @@
       });
     });
 
+    /* Resolve every link against the final node positions, by id, once the layout is
+       completely settled. Links used to carry coordinates copied off the hierarchy nodes
+       as they were traversed, which meant any later repositioning pass silently left them
+       pointing at stale points. Looking the endpoints up here makes that impossible: a
+       link cannot disagree with the node it joins, whatever moved it. */
+    var pos = new Map();
+    laidNodes.forEach(function (n) { pos.set(n.id, n); });
+
+    laidLinks = laidLinks.filter(function (l) {
+      var s = pos.get(l.sourceId);
+      var t = pos.get(l.targetId);
+      if (!s || !t) return false;                // endpoint not on screen: drop the link
+      l.sx = s.x; l.sy = s.y;
+      l.tx = t.x; l.ty = t.y;
+      return true;
+    });
+
     return { nodes: laidNodes, links: laidLinks };
   }
 
@@ -245,8 +264,11 @@
 
       if (shift !== 0) {
         members.forEach(function (h) { h.sx += shift; });
+        /* Every node in the root subtree moves, including its depth-0 anchor. That anchor
+           mirrors the trunk but is a *separate* hierarchy object created by d3.hierarchy,
+           so shifting the trunk above does not move it. */
         subs.forEach(function (s) {
-          s.descendants().forEach(function (r) { if (r.depth > 0) r.sx += shift; });
+          s.descendants().forEach(function (r) { r.sx += shift; });
         });
       }
 
@@ -258,12 +280,15 @@
     return { id: h.data.id, data: h.data, depth: h.depth, x: h.sx, y: h.sy };
   }
 
+  /* Records only which nodes the link joins. The coordinates are filled in at the end of
+     layout() from the final node positions — never copied off the hierarchy here, where
+     they may still be moved by a later pass. */
   function link(parent, child) {
     return {
       id: parent.data.id + "->" + child.data.id,
       type: child.data.type,
-      sx: parent.sx, sy: parent.sy,
-      tx: child.sx,  ty: child.sy
+      sourceId: parent.data.id,
+      targetId: child.data.id
     };
   }
 
@@ -286,6 +311,7 @@
 
   function render(animate) {
     var frame = layout();
+    lastFrame = frame;      // view helpers read final positions from here
     var ms = motionMs(animate ? DUR : 0);
 
     /* With ms === 0 these pass the plain selection straight through, so every
@@ -504,36 +530,86 @@
     gNodes.selectAll("g.node").attr("class", nodeClass);
   }
 
-  function fitToScreen(duration) {
-    var bounds = gNodes.node() && gNodes.node().getBBox();
-    if (!bounds || !bounds.width) return;
+  // ------------------------------------------------------------------- view
 
+  /* Move the viewport so the box cx0..cx1 / cy0..cy1 (in tree coordinates) fills the
+     screen, never zooming past maxScale. Everything that moves the view goes through
+     here, so panning stays consistent with the zoom behaviour. */
+  function fitBox(cx0, cy0, cx1, cy1, maxScale, duration) {
     sizeSvg();
     var w = svg.node().clientWidth;
     var h = svg.node().clientHeight;
     var pad = 90;
-    var scale = Math.min(
-      (w - pad * 2) / bounds.width,
-      (h - pad * 2) / bounds.height,
-      1.1
-    );
+    var bw = Math.max(cx1 - cx0, 1);
+    var bh = Math.max(cy1 - cy0, 1);
+
+    var scale = Math.min((w - pad * 2) / bw, (h - pad * 2) / bh, maxScale);
     scale = Math.max(scale, 0.12);
 
-    var tx = w / 2 - scale * (bounds.x + bounds.width / 2);
-    var ty = h / 2 - scale * (bounds.y + bounds.height / 2);
-    var target = d3.zoomIdentity.translate(tx, ty).scale(scale);
-    var ms = motionMs(duration === undefined ? 600 : duration);
+    var target = d3.zoomIdentity
+      .translate(w / 2 - scale * (cx0 + bw / 2), h / 2 - scale * (cy0 + bh / 2))
+      .scale(scale);
 
+    var ms = motionMs(duration === undefined ? 600 : duration);
     if (ms > 0) svg.transition().duration(ms).call(zoom.transform, target);
     else svg.call(zoom.transform, target);
   }
 
+  /* Fit every node currently on the tree. This is the "Whole tree" button — at 104
+     nodes the tree is about 14:1, so it is a deliberate zoom-out, not the default view. */
+  function fitToScreen(duration) {
+    var bounds = gNodes.node() && gNodes.node().getBBox();
+    if (!bounds || !bounds.width) return;
+    fitBox(bounds.x, bounds.y, bounds.x + bounds.width, bounds.y + bounds.height, 1.1, duration);
+  }
+
+  /* Every id beneath a node, following both branches and roots. */
+  function descendantIds(id, acc) {
+    acc = acc || [];
+    (kids.get(id) || []).forEach(function (c) {
+      acc.push(c.id);
+      descendantIds(c.id, acc);
+    });
+    return acc;
+  }
+
+  function boxOf(ids) {
+    var want = new Set(ids);
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    (lastFrame ? lastFrame.nodes : []).forEach(function (n) {
+      if (!want.has(n.id)) return;
+      var pad = halfLabel(n.data);
+      x0 = Math.min(x0, n.x - pad); x1 = Math.max(x1, n.x + pad);
+      y0 = Math.min(y0, n.y - 30);  y1 = Math.max(y1, n.y + 30);
+    });
+    return x0 === Infinity ? null : { x0: x0, y0: y0, x1: x1, y1: y1 };
+  }
+
+  /* Frame one domain — the trunk plus everything hanging off it. This is what the page
+     opens on, because fitting all 104 nodes at once renders every label unreadable. */
+  function focusDomain(trunkId, duration) {
+    var box = boxOf([trunkId].concat(descendantIds(trunkId)));
+    if (!box) return false;
+    fitBox(box.x0, box.y0, box.x1, box.y1, 1.0, duration);
+    return true;
+  }
+
+  /* Centre a single node at a comfortably readable zoom. */
+  function focusNode(id, duration) {
+    var n = (lastFrame ? lastFrame.nodes : []).filter(function (x) { return x.id === id; })[0];
+    if (!n) return false;
+    fitBox(n.x - 420, n.y - 240, n.x + 420, n.y + 240, 1.0, duration);
+    return true;
+  }
+
   // ------------------------------------------------------------------ wiring
 
+  /* Expanding keeps the reader where they are — refitting here would dump them into the
+     unreadable 14:1 overview. Collapsing does refit, because with only the trunks left
+     there is nothing to see at the previous zoom. */
   d3.select("#btn-expand").on("click", function () {
     collapsed.clear();
     render(true);
-    setTimeout(fitToScreen, DUR);
   });
 
   d3.select("#btn-collapse").on("click", function () {
@@ -543,17 +619,135 @@
     setTimeout(fitToScreen, DUR);
   });
 
-  d3.select("#btn-reset").on("click", function () { fitToScreen(); });
+  d3.select("#btn-whole-tree").on("click", function () { fitToScreen(); });
   d3.select("#panel-close").on("click", closePanel);
+
+  // ------------------------------------------------------------------ search
+
+  /* Titles carry a lot of diacritics — Āryabhaṭīya, Suśruta Saṃhitā, Dēnkard. Stripping
+     combining marks lets someone type "aryabhatiya" or "susruta" and still find them.
+     The character class below is the combining-diacritics block, U+0300 to U+036F; the
+     characters are literal because escaping them here has bitten this file before. */
+  function fold(s) {
+    return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  }
+
+  var KIND_LABEL = { root: "foundational text", trunk: "domain", branch: "field", leaf: "topic" };
+
+  function searchNodes(query) {
+    var q = fold(query.trim());
+    if (!q) return [];
+    var hits = [];
+    byId.forEach(function (n) {
+      var hay = fold(n.title);
+      var at = hay.indexOf(q);
+      if (at === -1 && n.author) at = fold(n.author).indexOf(q) === -1 ? -1 : 500;
+      if (at === -1) return;
+      hits.push({ node: n, rank: at });
+    });
+    // whole-word-start matches first, then alphabetical
+    hits.sort(function (a, b) {
+      return a.rank - b.rank || a.node.title.localeCompare(b.node.title);
+    });
+    return hits.slice(0, 8).map(function (h) { return h.node; });
+  }
+
+  var searchInput = d3.select("#search-input");
+  var searchList = d3.select("#search-results");
+  var activeResults = [];
+  var activeIndex = -1;
+
+  function renderResults(results) {
+    activeResults = results;
+    activeIndex = results.length ? 0 : -1;
+
+    var items = searchList.selectAll("li").data(results, function (d) { return d.id; });
+    items.exit().remove();
+    var enter = items.enter().append("li")
+      .attr("role", "option")
+      .on("mousedown", function (event, d) {
+        event.preventDefault();          // keep focus so blur doesn't close first
+        jumpTo(d.id);
+      });
+    enter.append("span").attr("class", "r-title");
+    enter.append("small");
+
+    var all = enter.merge(items);
+    all.select(".r-title").text(function (d) { return d.title; });
+    all.select("small").text(function (d) {
+      var bits = [KIND_LABEL[d.type] || d.type];
+      if (d.era) bits.push(d.era);
+      return bits.join(" · ");
+    });
+    highlight();
+    searchList.attr("hidden", results.length ? null : true);
+    searchInput.attr("aria-expanded", results.length ? "true" : "false");
+  }
+
+  function highlight() {
+    searchList.selectAll("li").attr("aria-selected", function (d, i) {
+      return i === activeIndex ? "true" : null;
+    });
+  }
+
+  function closeResults() {
+    searchList.attr("hidden", true);
+    searchInput.attr("aria-expanded", "false");
+    activeResults = [];
+    activeIndex = -1;
+  }
+
+  /* Reveal a node, then centre it and open its detail. A node hidden inside a collapsed
+     ancestor is expanded on the way in — otherwise search would silently find nothing. */
+  function jumpTo(id) {
+    var node = byId.get(id);
+    if (!node) return;
+
+    var reopened = false;
+    var cur = node;
+    while (cur && cur.parent_id) {
+      cur = byId.get(cur.parent_id);
+      if (cur && collapsed.has(cur.id)) { collapsed.delete(cur.id); reopened = true; }
+    }
+    if (collapsed.has(id)) { collapsed.delete(id); reopened = true; }
+    if (reopened) render(true);
+
+    focusNode(id);
+    select(id);
+    closeResults();
+    searchInput.property("value", node.title).node().blur();
+  }
+
+  searchInput
+    .on("input", function () { renderResults(searchNodes(this.value)); })
+    .on("focus", function () { if (this.value.trim()) renderResults(searchNodes(this.value)); })
+    .on("blur", function () { setTimeout(closeResults, 120); })
+    .on("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (!activeResults.length) return;
+        event.preventDefault();
+        activeIndex = (activeIndex + (event.key === "ArrowDown" ? 1 : -1) + activeResults.length) % activeResults.length;
+        highlight();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        if (activeResults[activeIndex]) jumpTo(activeResults[activeIndex].id);
+      } else if (event.key === "Escape") {
+        event.stopPropagation();
+        closeResults();
+        this.blur();
+      }
+    });
 
   d3.select(window).on("keydown", function (event) {
     if (event.key === "Escape") closePanel();
+    // "/" focuses search, the usual shortcut, as long as you are not already typing
+    if (event.key === "/" && event.target.tagName !== "INPUT") {
+      event.preventDefault();
+      searchInput.node().focus();
+    }
   });
 
-  var resizeTimer;
-  d3.select(window).on("resize", function () {
-    sizeSvg();
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { fitToScreen(200); }, 180);
-  });
+  /* Resizing keeps whatever the reader was looking at. It used to refit the whole tree,
+     which now would throw them out of the domain they were reading. */
+  d3.select(window).on("resize", function () { sizeSvg(); });
 })();

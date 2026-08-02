@@ -44,7 +44,8 @@ html, body {
   pointer-events: none;
 }
 
-.brand { display: flex; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 0 1 auto; }
+.brand h1, .tagline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand .mark { font-size: 26px; line-height: 1; }
 .topbar h1 {
   margin: 0;
@@ -54,7 +55,74 @@ html, body {
 }
 .tagline { margin: 1px 0 0; font-size: 12.5px; color: var(--ink-dim); }
 
-.controls { display: flex; gap: 8px; pointer-events: auto; flex-wrap: wrap; }
+/* Single row, never wrapping. With flex-wrap the search box pushed the buttons onto a
+   second line that overlapped the canvas, and the default align-content:stretch then
+   inflated the first line to the full two-row height. The input absorbs the squeeze. */
+.controls {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 0;
+}
+.controls button { flex: 0 0 auto; }
+
+/* ---------- search ---------- */
+
+.search { position: relative; flex: 0 1 auto; min-width: 0; }
+
+.search input {
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: rgba(40, 54, 47, .82);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 6px 11px;
+  width: 210px;
+  max-width: 100%;
+  min-width: 96px;
+  outline: none;
+}
+.search input::placeholder { color: var(--ink-dim); }
+.search input:focus { border-color: var(--c-accent); background: rgba(46, 62, 54, .95); }
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 300px;
+  overflow-y: auto;
+  background: var(--panel-bg);
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .5);
+}
+.search-results[hidden] { display: none; }
+
+.search-results li {
+  padding: 6px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.search-results li small {
+  display: block;
+  color: var(--ink-dim);
+  font-size: 11px;
+  margin-top: 1px;
+}
+.search-results li:hover,
+.search-results li[aria-selected="true"] { background: rgba(58, 78, 66, .9); }
+.search-results li.empty { cursor: default; color: var(--ink-dim); }
+.search-results li.empty:hover { background: none; }
 .controls button {
   font: inherit;
   font-size: 13px;

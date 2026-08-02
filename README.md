@@ -36,14 +36,19 @@ Any equivalent works — `npx serve`, `php -S localhost:8000`, VS Code's Live Se
 
 ## Using the tree
 
+The page opens focused on a single domain at a readable zoom. At 104 nodes the whole tree is
+roughly 14:1 — legible only once you zoom into part of it — so the full view is something you ask
+for rather than what you land on.
+
 | Action | How |
 | --- | --- |
+| Find anything | Type in the search box, or press **/**. Diacritics are optional — `aryabhatiya` finds *Āryabhaṭīya*. Picking a result pans to that node, selects it and opens its details, expanding any collapsed branch on the way. |
 | Pan | Drag the background |
 | Zoom | Scroll, or pinch on a trackpad |
-| See details | Click a node — title, era, source, description and links open in the side panel |
+| See details | Click a node — title, era, source, description, citation and links open in the side panel |
 | Collapse a subtree | Click the small **−** badge on the node's stem |
 | Expand it again | Click the **+** badge |
-| Refit the view | **Recentre** |
+| See everything at once | **Whole tree** — zooms out to fit all 104 nodes |
 
 Collapsing a trunk hides both its branches *and* its roots — the whole domain folds away.
 
