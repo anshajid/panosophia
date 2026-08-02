@@ -1,0 +1,473 @@
+/* Panosophia — Knowledge Tree renderer
+ *
+ * Reads the flat node list in data/nodes.json and draws it as a tree that grows
+ * upward from the soil. Two layouts share one canvas:
+ *
+ *   aerial  — a synthetic ground node -> trunks -> branches -> leaves, drawn upward
+ *   roots   — for each node with root-type children, a downward layout of the
+ *             foundational texts, drawn below the soil line
+ *
+ * The two are stitched together by shifting each root subtree horizontally so it
+ * sits directly beneath the trunk it belongs to.
+ *
+ * No build step, no framework. D3 v7 is vendored in /vendor.
+ */
+
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- geometry
+
+  var TRUNK_Y   = -200;  // where trunk nodes sit (negative = above the soil)
+  var DY_UP     = 155;   // vertical gap between aerial levels
+  var DX_UP     = 175;   // horizontal gap between aerial siblings
+  var SOIL_Y    = 0;     // the ground line
+  var ROOT_GAP  = 120;   // how far the first rank of roots sits below the soil
+  var DY_DOWN   = 125;   // vertical gap between root levels
+  var DX_DOWN   = 235;   // horizontal gap between root siblings
+
+  var RADIUS = { trunk: 13, branch: 9, leaf: 6, root: 8 };
+  var STROKE = { trunk: 8, branch: 4.5, leaf: 2.5, root: 4 };
+  var DUR    = 450;      // transition duration, ms
+
+  var GROUND_ID = "__ground__";
+
+  // ------------------------------------------------------------------- state
+
+  var byId = new Map();        // id -> node
+  var kids = new Map();        // id -> [node] (all children, any type)
+  var trunks = [];             // nodes with parent_id === null
+  var collapsed = new Set();   // ids whose children are hidden
+  var selectedId = null;
+
+  // ------------------------------------------------------------------ canvas
+
+  var svg = d3.select("#tree");
+  var viewport = svg.append("g").attr("class", "viewport");
+  var gSoil  = viewport.append("g");
+  var gLinks = viewport.append("g");
+  var gNodes = viewport.append("g");
+
+  var zoom = d3.zoom()
+    .scaleExtent([0.12, 2.5])
+    .on("zoom", function (event) { viewport.attr("transform", event.transform); });
+
+  svg.call(zoom);
+
+  /* d3-zoom reads the SVG's width/height *attributes* to work out its extent, and
+     this element is sized entirely by CSS. Without explicit attributes the extent
+     is zero-sized and animated zoom.transform() calls interpolate to nothing. */
+  function sizeSvg() {
+    var node = svg.node();
+    svg.attr("width", node.clientWidth).attr("height", node.clientHeight);
+  }
+  sizeSvg();
+
+  // -------------------------------------------------------------------- load
+
+  d3.json("data/nodes.json")
+    .then(function (doc) {
+      var nodes = (doc && doc.nodes) || [];
+      if (!nodes.length) throw new Error("data/nodes.json contains no nodes.");
+      index(nodes);
+      d3.select("#loading").attr("hidden", true);
+      render(false);
+      fitToScreen(0);
+    })
+    .catch(function (err) {
+      d3.select("#loading")
+        .classed("error", true)
+        .html(
+          "Could not load <code>data/nodes.json</code>.<br><br>" +
+          "Browsers block <code>fetch</code> on <code>file://</code> URLs, so this page " +
+          "needs a local web server. From the project folder run:<br><br>" +
+          "<code>python3 -m http.server 8000</code><br><br>" +
+          "then open <code>http://localhost:8000</code>.<br><br>" +
+          "<small>" + String(err && err.message ? err.message : err) + "</small>"
+        );
+    });
+
+  function index(nodes) {
+    byId = new Map();
+    kids = new Map();
+    nodes.forEach(function (n) { byId.set(n.id, n); });
+    nodes.forEach(function (n) {
+      if (n.parent_id === null || n.parent_id === undefined) {
+        trunks.push(n);
+      } else if (byId.has(n.parent_id)) {
+        if (!kids.has(n.parent_id)) kids.set(n.parent_id, []);
+        kids.get(n.parent_id).push(n);
+      } else {
+        console.warn("Node '" + n.id + "' points at a missing parent_id '" + n.parent_id + "' and was skipped.");
+      }
+    });
+  }
+
+  function childrenOf(id, wantRoots) {
+    var all = kids.get(id) || [];
+    return all.filter(function (c) { return (c.type === "root") === wantRoots; });
+  }
+
+  function aerialKids(n) { return collapsed.has(n.id) ? null : childrenOf(n.id, false); }
+  function rootKids(n)   { return collapsed.has(n.id) ? null : childrenOf(n.id, true); }
+  function hasKids(n)    { return (kids.get(n.id) || []).length > 0; }
+
+  // ------------------------------------------------------------------ layout
+
+  /* Returns { nodes, links } in screen coordinates, with sx/sy on every node. */
+  function layout() {
+    var laidNodes = [];
+    var laidLinks = [];
+
+    // --- aerial: everything that is not a foundational text ---
+    var ground = { id: GROUND_ID };
+    var aerial = d3.hierarchy(ground, function (d) {
+      if (d.id === GROUND_ID) return trunks;
+      return aerialKids(d);
+    });
+
+    d3.tree()
+      .nodeSize([DX_UP, DY_UP])
+      .separation(function (a, b) { return a.parent === b.parent ? 1 : 1.4; })(aerial);
+
+    aerial.each(function (h) {
+      h.sx = h.x;
+      h.sy = h.depth <= 1 ? TRUNK_Y : TRUNK_Y - (h.depth - 1) * DY_UP;
+    });
+
+    aerial.descendants().forEach(function (h) {
+      if (h.depth === 0) return;                 // synthetic ground node is never drawn
+      laidNodes.push(mark(h));
+      if (h.depth > 1) laidLinks.push(link(h.parent, h));
+    });
+
+    // --- roots: one downward layout per node that has foundational texts ---
+    aerial.descendants().forEach(function (h) {
+      if (h.depth === 0) return;
+      var books = rootKids(h.data);
+      if (!books || !books.length) return;
+
+      var sub = d3.hierarchy(h.data, function (d) {
+        return d === h.data ? books : rootKids(d);
+      });
+
+      d3.tree()
+        .nodeSize([DX_DOWN, DY_DOWN])
+        .separation(function (a, b) { return a.parent === b.parent ? 1 : 1.3; })(sub);
+
+      var shift = h.sx - sub.x;  // slide the whole root system under its trunk
+
+      sub.each(function (r) {
+        r.sx = r.x + shift;
+        // All foundational texts live below the soil, however deep their anchor is.
+        r.sy = r.depth === 0 ? h.sy : ROOT_GAP + (r.depth - 1) * DY_DOWN;
+      });
+
+      sub.descendants().forEach(function (r) {
+        if (r.depth === 0) return;               // the anchor is already drawn by the aerial pass
+        laidNodes.push(mark(r));
+        laidLinks.push(link(r.parent, r));
+      });
+    });
+
+    return { nodes: laidNodes, links: laidLinks };
+  }
+
+  function mark(h) {
+    return { id: h.data.id, data: h.data, depth: h.depth, x: h.sx, y: h.sy };
+  }
+
+  function link(parent, child) {
+    return {
+      id: parent.data.id + "->" + child.data.id,
+      type: child.data.type,
+      sx: parent.sx, sy: parent.sy,
+      tx: child.sx,  ty: child.sy
+    };
+  }
+
+  function linkPath(l) {
+    var mid = (l.sy + l.ty) / 2;
+    return "M" + l.sx + "," + l.sy +
+           "C" + l.sx + "," + mid + " " + l.tx + "," + mid + " " + l.tx + "," + l.ty;
+  }
+
+  // ------------------------------------------------------------------ render
+
+  /* Animate only when there is a point to it. A hidden tab has no animation
+     frames, so a transition there would never finish and exiting nodes would
+     linger in the DOM; the same goes for readers who ask for reduced motion. */
+  function motionMs(requested) {
+    if (!requested || document.hidden) return 0;
+    var mq = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+    return mq && mq.matches ? 0 : requested;
+  }
+
+  function render(animate) {
+    var frame = layout();
+    var ms = motionMs(animate ? DUR : 0);
+
+    /* With ms === 0 these pass the plain selection straight through, so every
+       attribute lands synchronously and .remove() happens immediately. */
+    var t = function (sel) {
+      return ms > 0 ? sel.transition().duration(ms).ease(d3.easeCubicInOut) : sel;
+    };
+
+    drawSoil(frame.nodes, t);
+
+    // --- links ---
+    gLinks.selectAll("path.link")
+      .data(frame.links, function (d) { return d.id; })
+      .join(
+        function (enter) {
+          return enter.append("path")
+            .attr("class", function (d) { return "link " + linkClass(d); })
+            .attr("stroke-width", function (d) { return STROKE[d.type] || 3; })
+            .attr("d", linkPath)
+            .attr("opacity", 0);
+        },
+        function (update) { return update; },
+        function (exit) { return t(exit.attr("pointer-events", "none")).attr("opacity", 0).remove(); }
+      )
+      .call(function (sel) {
+        t(sel).attr("opacity", null).attr("d", linkPath);
+      });
+
+    // --- nodes ---
+    var node = gNodes.selectAll("g.node")
+      .data(frame.nodes, function (d) { return d.id; })
+      .join(
+        function (enter) {
+          var g = enter.append("g")
+            .attr("class", nodeClass)
+            .attr("transform", translate)
+            .attr("opacity", 0)
+            .on("click", function (event, d) { select(d.id); });
+
+          g.append("title").text(function (d) { return d.data.title; });
+
+          g.append("circle")
+            .attr("class", "dot")
+            .attr("r", function (d) { return RADIUS[d.data.type] || 6; });
+
+          g.append("text")
+            .attr("class", "label")
+            .attr("text-anchor", "middle")
+            .attr("dy", labelDy)
+            .text(function (d) { return truncate(d.data.title, 30); });
+
+          return g;
+        },
+        function (update) { return update; },
+        function (exit) { return t(exit.attr("pointer-events", "none")).attr("opacity", 0).remove(); }
+      );
+
+    node.attr("class", nodeClass).call(function (sel) {
+      t(sel).attr("opacity", null).attr("transform", translate);
+    });
+
+    // --- collapse / expand badges ---
+    var badge = node.selectAll("g.toggle").data(
+      function (d) { return hasKids(d.data) ? [d] : []; },
+      function (d) { return d.id; }
+    );
+
+    badge.exit().remove();
+
+    var badgeEnter = badge.enter().append("g")
+      .attr("class", "toggle")
+      .on("click", function (event, d) {
+        event.stopPropagation();
+        toggle(d.id);
+      });
+
+    badgeEnter.append("circle").attr("r", 8);
+    badgeEnter.append("text");
+
+    badgeEnter.merge(badge)
+      .attr("transform", function (d) {
+        // sits on the stem that leads back to the parent
+        var r = (RADIUS[d.data.type] || 6) + 11;
+        return "translate(0," + (d.data.type === "root" ? -r : r) + ")";
+      })
+      .select("text")
+      .text(function (d) { return collapsed.has(d.id) ? "+" : "−"; });
+  }
+
+  function drawSoil(nodes, t) {
+    var xs = nodes.map(function (d) { return d.x; });
+    var min = (xs.length ? Math.min.apply(null, xs) : 0) - 260;
+    var max = (xs.length ? Math.max.apply(null, xs) : 0) + 260;
+
+    var soil = gSoil.selectAll("line.soil-line")
+      .data([0])
+      .join("line")
+      .attr("class", "soil-line")
+      .attr("y1", SOIL_Y).attr("y2", SOIL_Y);
+    t(soil).attr("x1", min).attr("x2", max);
+
+    // a short stem so every trunk looks planted, even with its roots collapsed
+    var stems = gSoil.selectAll("line.stem")
+      .data(nodes.filter(function (d) { return d.data.type === "trunk"; }),
+            function (d) { return d.id; });
+
+    stems.exit().remove();
+    var allStems = stems.enter().append("line")
+      .attr("class", "stem link to-trunk")
+      .attr("stroke-width", STROKE.trunk)
+      .merge(stems);
+
+    t(allStems)
+      .attr("x1", function (d) { return d.x; })
+      .attr("x2", function (d) { return d.x; })
+      .attr("y1", function (d) { return d.y; })
+      .attr("y2", SOIL_Y + 12);
+  }
+
+  function nodeClass(d) {
+    return "node t-" + d.data.type +
+      (collapsed.has(d.id) ? " collapsed" : "") +
+      (d.id === selectedId ? " selected" : "");
+  }
+
+  function linkClass(d) {
+    if (d.type === "root") return "to-root";
+    if (d.type === "trunk") return "to-trunk";
+    return "";
+  }
+
+  function translate(d) { return "translate(" + d.x + "," + d.y + ")"; }
+
+  function labelDy(d) {
+    var r = RADIUS[d.data.type] || 6;
+    return d.data.type === "root" ? r + 17 : -(r + 10);
+  }
+
+  function truncate(s, n) {
+    return s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
+  }
+
+  // ------------------------------------------------------------ interactions
+
+  function toggle(id) {
+    if (collapsed.has(id)) collapsed.delete(id);
+    else collapsed.add(id);
+    render(true);
+  }
+
+  function select(id) {
+    selectedId = id;
+    gNodes.selectAll("g.node").attr("class", nodeClass);
+    showPanel(byId.get(id));
+  }
+
+  function lineage(node) {
+    var chain = [];
+    var cur = node;
+    while (cur && cur.parent_id) {
+      cur = byId.get(cur.parent_id);
+      if (cur) chain.unshift(cur.title);
+    }
+    return chain;
+  }
+
+  function showPanel(n) {
+    if (!n) return;
+    var kindLabel = {
+      root: "Root · foundational text",
+      trunk: "Trunk · domain",
+      branch: "Branch · field",
+      leaf: "Leaf · topic"
+    }[n.type] || n.type;
+
+    d3.select("#panel-kind").text(kindLabel);
+    d3.select("#panel-title").text(n.title);
+    d3.select("#panel-era").text(n.era ? n.era : "");
+
+    var src = "";
+    if (n.author && n.source) src = n.source + " — " + n.author;
+    else if (n.author) src = n.author;
+    else if (n.source) src = n.source;
+    d3.select("#panel-source").text(src);
+
+    d3.select("#panel-desc").text(n.description || "");
+
+    var chain = lineage(n);
+    var childCount = (kids.get(n.id) || []).length;
+    var bits = [];
+    if (chain.length) bits.push("In: <b>" + chain.join(" › ") + "</b>");
+    if (childCount) bits.push(childCount + (childCount === 1 ? " child node" : " child nodes"));
+    d3.select("#panel-lineage").html(bits.join("<br>"));
+
+    var links = d3.select("#panel-links").selectAll("li")
+      .data(Array.isArray(n.links) ? n.links : [], function (d) { return d.url; });
+    links.exit().remove();
+    links.enter().append("li").append("a")
+      .attr("target", "_blank")
+      .attr("rel", "noopener noreferrer")
+      .merge(links.select("a"))
+      .attr("href", function (d) { return d.url; })
+      .text(function (d) { return d.label; });
+
+    d3.select("#panel").attr("hidden", null);
+  }
+
+  function closePanel() {
+    d3.select("#panel").attr("hidden", true);
+    selectedId = null;
+    gNodes.selectAll("g.node").attr("class", nodeClass);
+  }
+
+  function fitToScreen(duration) {
+    var bounds = gNodes.node() && gNodes.node().getBBox();
+    if (!bounds || !bounds.width) return;
+
+    sizeSvg();
+    var w = svg.node().clientWidth;
+    var h = svg.node().clientHeight;
+    var pad = 90;
+    var scale = Math.min(
+      (w - pad * 2) / bounds.width,
+      (h - pad * 2) / bounds.height,
+      1.1
+    );
+    scale = Math.max(scale, 0.12);
+
+    var tx = w / 2 - scale * (bounds.x + bounds.width / 2);
+    var ty = h / 2 - scale * (bounds.y + bounds.height / 2);
+    var target = d3.zoomIdentity.translate(tx, ty).scale(scale);
+    var ms = motionMs(duration === undefined ? 600 : duration);
+
+    if (ms > 0) svg.transition().duration(ms).call(zoom.transform, target);
+    else svg.call(zoom.transform, target);
+  }
+
+  // ------------------------------------------------------------------ wiring
+
+  d3.select("#btn-expand").on("click", function () {
+    collapsed.clear();
+    render(true);
+    setTimeout(fitToScreen, DUR);
+  });
+
+  d3.select("#btn-collapse").on("click", function () {
+    collapsed = new Set();
+    byId.forEach(function (n) { if (hasKids(n)) collapsed.add(n.id); });
+    render(true);
+    setTimeout(fitToScreen, DUR);
+  });
+
+  d3.select("#btn-reset").on("click", function () { fitToScreen(); });
+  d3.select("#panel-close").on("click", closePanel);
+
+  d3.select(window).on("keydown", function (event) {
+    if (event.key === "Escape") closePanel();
+  });
+
+  var resizeTimer;
+  d3.select(window).on("resize", function () {
+    sizeSvg();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { fitToScreen(200); }, 180);
+  });
+})();

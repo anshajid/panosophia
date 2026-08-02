@@ -1,0 +1,273 @@
+{
+  "$schema": "./schema.json",
+  "nodes": [
+    {
+      "id": "mathematics",
+      "title": "Mathematics",
+      "type": "trunk",
+      "parent_id": null,
+      "era": "Continuous",
+      "description": "The study of structure, quantity, change and space. Grown from record-keeping and land measurement into the language most other sciences are written in.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "euclid-elements",
+      "title": "Elements",
+      "type": "root",
+      "parent_id": "mathematics",
+      "era": "c. 300 BCE",
+      "description": "Thirteen books deriving geometry and number theory from a handful of postulates. It defined what a proof is, and stayed the standard textbook for roughly two thousand years.",
+      "source": "Elements",
+      "author": "Euclid",
+      "links": [
+        { "label": "Full text (Perseus)", "url": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.01.0086" }
+      ]
+    },
+    {
+      "id": "al-jabr",
+      "title": "The Compendious Book on Calculation by Completion and Balancing",
+      "type": "root",
+      "parent_id": "mathematics",
+      "era": "c. 820 CE",
+      "description": "Treated equations as objects to be manipulated by general rules rather than puzzles to be solved one at a time. The word 'algebra' comes from its title, and 'algorithm' from its author's name.",
+      "source": "Kitab al-mukhtasar fi hisab al-jabr wal-muqabala",
+      "author": "Muhammad ibn Musa al-Khwarizmi",
+      "links": []
+    },
+    {
+      "id": "nine-chapters",
+      "title": "The Nine Chapters on the Mathematical Art",
+      "type": "root",
+      "parent_id": "mathematics",
+      "era": "c. 100 BCE - 200 CE",
+      "description": "A Chinese problem-driven compendium covering areas, proportions and systems of linear equations. It contains matrix elimination roughly eighteen centuries before Gauss.",
+      "source": "Jiuzhang Suanshu",
+      "author": "Unknown, compiled over generations",
+      "links": []
+    },
+    {
+      "id": "geometry",
+      "title": "Geometry",
+      "type": "branch",
+      "parent_id": "mathematics",
+      "era": "Ancient - present",
+      "description": "The study of shape, distance and space, and of what stays true when you bend or move things.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "algebra",
+      "title": "Algebra",
+      "type": "branch",
+      "parent_id": "mathematics",
+      "era": "9th century - present",
+      "description": "The study of abstract structures and the operations defined on them, freed from any particular numbers.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "analysis",
+      "title": "Analysis",
+      "type": "branch",
+      "parent_id": "mathematics",
+      "era": "17th century - present",
+      "description": "The rigorous study of limits, continuity and change. Grew out of calculus once mathematicians insisted on making its foundations precise.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "topology",
+      "title": "Topology",
+      "type": "leaf",
+      "parent_id": "geometry",
+      "era": "19th century - present",
+      "description": "Which properties of a shape survive stretching and bending but not tearing. A coffee cup and a doughnut are the same object here.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "differential-geometry",
+      "title": "Differential Geometry",
+      "type": "leaf",
+      "parent_id": "geometry",
+      "era": "19th century - present",
+      "description": "Curvature studied with calculus. Supplied the mathematical vocabulary that general relativity is written in.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "group-theory",
+      "title": "Group Theory",
+      "type": "leaf",
+      "parent_id": "algebra",
+      "era": "1830s - present",
+      "description": "The mathematics of symmetry: the set of transformations that leave something unchanged. Underlies particle physics, crystallography and cryptography alike.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "public-key-cryptography",
+      "title": "Public-Key Cryptography",
+      "type": "leaf",
+      "parent_id": "algebra",
+      "era": "1970s - present",
+      "description": "Encryption where the key that locks a message is public and only the key that unlocks it is secret. Built on number-theoretic problems that are easy one way and hard in reverse.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "zero-knowledge-proofs",
+      "title": "Zero-Knowledge Proofs",
+      "type": "leaf",
+      "parent_id": "public-key-cryptography",
+      "era": "1985 - present",
+      "description": "A way to prove you know something without revealing what it is. Now load-bearing in privacy tooling and blockchain scaling.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "machine-learning-theory",
+      "title": "Machine Learning Theory",
+      "type": "leaf",
+      "parent_id": "analysis",
+      "era": "1990s - present",
+      "description": "Why a model that fits its training data should be expected to work on data it has never seen. Optimisation, probability and approximation theory meeting in one place.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "philosophy",
+      "title": "Philosophy",
+      "type": "trunk",
+      "parent_id": null,
+      "era": "Continuous",
+      "description": "Systematic inquiry into the questions that cannot be settled by measurement alone: what exists, what we can know, and how we ought to act.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "plato-republic",
+      "title": "Republic",
+      "type": "root",
+      "parent_id": "philosophy",
+      "era": "c. 375 BCE",
+      "description": "A dialogue that starts by asking what justice is and ends up rebuilding the state, the soul and education from scratch. The origin point for most Western political philosophy.",
+      "source": "Politeia",
+      "author": "Plato",
+      "links": [
+        { "label": "Full text (Project Gutenberg)", "url": "https://www.gutenberg.org/ebooks/1497" }
+      ]
+    },
+    {
+      "id": "aristotle-organon",
+      "title": "Organon",
+      "type": "root",
+      "parent_id": "philosophy",
+      "era": "c. 350 BCE",
+      "description": "Aristotle's collected works on reasoning. The first formal treatment of the syllogism, and the foundation of logic until the 19th century.",
+      "source": "Organon",
+      "author": "Aristotle",
+      "links": []
+    },
+    {
+      "id": "confucius-analects",
+      "title": "Analects",
+      "type": "root",
+      "parent_id": "philosophy",
+      "era": "c. 475 - 221 BCE",
+      "description": "Sayings and conversations compiled by Confucius's students, centred on character, duty and the ethics of relationships rather than abstract rules.",
+      "source": "Lunyu",
+      "author": "Confucius, compiled by his disciples",
+      "links": []
+    },
+    {
+      "id": "ethics",
+      "title": "Ethics",
+      "type": "branch",
+      "parent_id": "philosophy",
+      "era": "Ancient - present",
+      "description": "What makes an action right, a life good, and a character admirable.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "logic",
+      "title": "Logic",
+      "type": "branch",
+      "parent_id": "philosophy",
+      "era": "Ancient - present",
+      "description": "The study of valid inference: which conclusions genuinely follow from which premises.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "epistemology",
+      "title": "Epistemology",
+      "type": "branch",
+      "parent_id": "philosophy",
+      "era": "Ancient - present",
+      "description": "What knowledge is, how belief becomes justified, and where the limits of knowing fall.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "ai-ethics",
+      "title": "AI Ethics",
+      "type": "leaf",
+      "parent_id": "ethics",
+      "era": "2010s - present",
+      "description": "Responsibility, fairness and harm when decisions are delegated to systems that no single person fully understands.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "bioethics",
+      "title": "Bioethics",
+      "type": "leaf",
+      "parent_id": "ethics",
+      "era": "1960s - present",
+      "description": "Moral reasoning applied to medicine and biology: consent, scarcity, enhancement and the editing of inherited traits.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "formal-verification",
+      "title": "Formal Verification",
+      "type": "leaf",
+      "parent_id": "logic",
+      "era": "1970s - present",
+      "description": "Proving mathematically that a program or circuit does what it claims, rather than testing it and hoping. Aristotle's syllogism, mechanised.",
+      "source": null,
+      "author": null,
+      "links": []
+    },
+    {
+      "id": "philosophy-of-mind",
+      "title": "Philosophy of Mind",
+      "type": "leaf",
+      "parent_id": "epistemology",
+      "era": "17th century - present",
+      "description": "How thought relates to matter, whether machines can understand, and what it means for there to be something it is like to be you.",
+      "source": null,
+      "author": null,
+      "links": []
+    }
+  ]
+}

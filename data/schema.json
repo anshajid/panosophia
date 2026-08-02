@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/panosophia/panosophia/blob/main/data/schema.json",
+  "title": "Panosophia Knowledge Tree",
+  "description": "A flat list of knowledge nodes. Hierarchy is expressed with parent_id, never by nesting, so a contributor can add exactly one object to the array in a single pull request.",
+  "type": "object",
+  "required": ["nodes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Relative path to this schema. Lets editors like VS Code validate the file as you type."
+    },
+    "nodes": {
+      "type": "array",
+      "description": "Every node in the tree, in any order.",
+      "items": { "$ref": "#/definitions/node" }
+    }
+  },
+  "definitions": {
+    "node": {
+      "type": "object",
+      "required": ["id", "title", "type", "parent_id", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique, permanent, lowercase-kebab-case identifier. Other nodes point at this via parent_id, so never rename an id once it is merged.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "examples": ["euclid-elements", "group-theory"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable name shown on the tree.",
+          "minLength": 1,
+          "examples": ["Elements", "Group Theory"]
+        },
+        "type": {
+          "type": "string",
+          "description": "Where this node lives in the tree metaphor. root = foundational text below ground; trunk = broad domain; branch = field within a domain; leaf = specific topic.",
+          "enum": ["root", "trunk", "branch", "leaf"]
+        },
+        "parent_id": {
+          "type": ["string", "null"],
+          "description": "The id of this node's parent, or null for a trunk. Roots point up at the trunk they feed; branches and leaves point down at what they grow from."
+        },
+        "era": {
+          "type": ["string", "null"],
+          "description": "Free-text time period. Use 'c.' for approximate, BCE/CE for ancient work.",
+          "examples": ["c. 300 BCE", "1830s", "20th century", "Contemporary"]
+        },
+        "description": {
+          "type": "string",
+          "description": "One or two plain sentences explaining what this is and why it belongs here. Written for a curious non-specialist.",
+          "minLength": 1
+        },
+        "source": {
+          "type": ["string", "null"],
+          "description": "For root nodes, the title of the foundational work. Usually null for trunks, branches and leaves."
+        },
+        "author": {
+          "type": ["string", "null"],
+          "description": "For root nodes, who wrote the work. Use 'Unknown' or 'Attributed to X' when authorship is uncertain."
+        },
+        "links": {
+          "type": "array",
+          "description": "Optional further reading. Prefer stable, free, non-paywalled sources.",
+          "items": {
+            "type": "object",
+            "required": ["label", "url"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "url": { "type": "string", "format": "uri", "pattern": "^https?://" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
