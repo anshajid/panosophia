@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Panosophia knowledge graph (prototype v2)",
+  "description": "A directed acyclic graph. A node may have several true parents, and its vertical position comes from its year rather than from its depth in any hierarchy. This is a prototype schema; the live tree still uses data/schema.json.",
+  "type": "object",
+  "required": ["nodes"],
+  "properties": {
+    "meta": { "type": "object" },
+    "$schema": { "type": "string" },
+    "nodes": { "type": "array", "items": { "$ref": "#/definitions/node" } }
+  },
+  "definitions": {
+    "node": {
+      "type": "object",
+      "required": ["id", "title", "kind", "year", "parent_ids", "description", "citation", "citation_url"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Unique, permanent, lowercase-kebab-case."
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["root", "work", "field"],
+          "description": "'root' is originating work with no antecedent on the graph, at whatever date. Only a root may have an empty parent_ids."
+        },
+        "domain": {
+          "type": "string",
+          "description": "Subject area, used for colour only. Carries no structural meaning — it is deliberately NOT a trunk."
+        },
+        "year": {
+          "type": "integer",
+          "description": "REQUIRED and drives vertical position. Negative for BCE. A single representative year: where a range or a dispute exists, put it in 'era' and set verified false."
+        },
+        "era": {
+          "type": "string",
+          "description": "Human-readable date, including ranges and hedges. Displayed; never used for layout."
+        },
+        "parent_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Every genuine antecedent, not just the main one. Empty only for a root. Each parent must be strictly older than the child.",
+          "uniqueItems": true
+        },
+        "description": { "type": "string", "minLength": 1 },
+        "source": { "type": ["string", "null"] },
+        "author": { "type": ["string", "null"] },
+        "citation": { "type": "string", "minLength": 1 },
+        "citation_url": { "type": "string", "pattern": "^https?://" },
+        "verified": { "type": "boolean", "default": true },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "url"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "url": { "type": "string", "pattern": "^https?://" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

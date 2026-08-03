@@ -429,3 +429,59 @@ Found during the 1500–1800 pass — a fourth trap, and some outstanding debt:
 - **Guessed article ids silently land on other articles.** `worldhistory.org/article/2166/the-invention-of-the-telescope/`
   resolves to an article about the steam engine in the British Industrial Revolution. It was useful —
   but it is not a telescope citation.
+
+---
+
+## 8. DAG / timeline prototype (`experiments/dag/`)
+
+A separate model, built on the `arch/dag-timeline` branch to be judged before anything is migrated.
+It does not touch `data/nodes.json`, `data/schema.json`, `js/app.js` or the live page — verified by
+hash before and after. Its data, schema, validator and renderer are its own.
+
+**What changes:** `parent_ids` array instead of `parent_id`; vertical position read from a required
+`year` field instead of computed from tree depth; one connected graph instead of ten trunks; roots
+are originating works at whatever date, not a layer below a soil line.
+
+**Layout.** `d3.hierarchy`/`d3.tree` cannot express this — both are single-parent and depth-driven.
+`d3-dag` was evaluated and rejected, but not for the reason expected: it *does* ship an IIFE build,
+so the no-build constraint was not the blocker. The reason is that we would use one of its three
+phases and override the other two — layering must come from time, Y from the timescale, and X must
+respect label widths. That leaves crossing reduction, which is a sixty-line median sweep. Reasoning
+in `experiments/dag/README.md`.
+
+**Time curve.** y is linear in `log10(age)`. At the shipped settings that gives 1,750px to the
+1.74 million years from Acheulean toolmaking to the Ishango bone, and 373px to the 3,200 years from
+Uruk to 0 CE — so recent time is expanded roughly 200x per year relative to deep prehistory, out of
+one constant rather than a table of hand-tuned era boundaries. The known limit is that the curve
+cannot represent the present: age → 0 sends y → −∞, so it will need a linear splice for the last
+century once modern topics arrive.
+
+**Measured at phase 1** (14 nodes, 6 edges): 0 label overlaps by full rectangle intersection, 0
+broken links (worst endpoint gap 0.00px), 0 edge crossings, vertical span 2,466px across 12 distinct
+Y positions — taller than wide, so genuinely a timeline rather than a band.
+
+### Phase 1 nodes flagged `"verified": false`
+
+| Node | What is disputed |
+| --- | --- |
+| `controlled-fire` | Whether Acheulean-era fire evidence shows deliberate control or opportunistic use is argued site by site; the commonly cited range spans 1,000,000–400,000 years ago. The node carries a single representative year of −790,000 for layout only, and says so. |
+| `songline-tradition` | Oral-tradition dating is genuinely contested and the "30,000+ years" figure is not established the way a radiocarbon date is. Included because omitting a major non-written knowledge system would misrepresent the period more than including it with a flag does. |
+| `epic-of-gilgamesh-v2` | Carried over from the live tree: the Sîn-lēqi-unninni ascription is late, and the Sumerian layer's dating is wide. |
+
+### Phase 1 gaps — named in the brief, not merged
+
+| Intended node | What is needed |
+| --- | --- |
+| Lebombo bone (c. 44,000 BCE) | No citation found on any domain that resolves. The South African History Online page 404s and the artefact has no equivalent of the Smithsonian's Ishango page. |
+| Clay counting tokens (c. 8000 BCE) | Schmandt-Besserat's UT Austin pages are the authoritative source and timed out repeatedly; the Met Museum's writing-origins page rate-limited (429). Structurally this is the missing bridge from counting to proto-cuneiform and is worth a dedicated attempt. |
+
+Two more wrong-article traps were caught while researching this phase, both HTTP 200:
+`worldhistory.org/article/26/writing-in-ancient-sumer/` resolves to the **Roman Forum**, and
+`worldhistory.org/article/1058/the-sumerian-pantheon/` to **women's work in ancient Egypt**.
+
+### Not done, deliberately
+
+Phase 2 (0–100 CE) has not been started. Multi-parent links were not manufactured to demonstrate the
+feature: exactly one node has two parents (`babylonian-astronomy`, which needs both the script to
+record and sexagesimal arithmetic to compute). Genuine multi-parent cases arrive once traditions
+start meeting, which is later.
