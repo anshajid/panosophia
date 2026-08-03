@@ -8,18 +8,20 @@
 An explorable map of human knowledge, drawn literally as a tree.
 
 - **Roots** are the foundational texts everything grew out of — *Elements*, the *Analects*, *Al-Jabr*.
-- **Trunks** are broad domains — Mathematics, Philosophy.
-- **Branches** are fields within a domain — Geometry, Ethics, Logic.
+- **Trunks** are the ten broad domains — Mathematics, Philosophy, Medicine, Astronomy, Law &
+  Governance, History, Language, Religion, Economics & Trade, Technology & Engineering.
+- **Branches** are fields within a domain — Geometry, Ethics, Logic, Political Economy.
 - **Leaves** are where we are now — Zero-Knowledge Proofs, AI Ethics, Formal Verification.
 
 The point is lineage. Clicking your way from *Organon* up to Formal Verification should make the
 2,300-year line between them feel like one continuous thing, because it is.
 
 > **Status: early.** The data model and renderer are proven, and the tree is now populated with
-> **127 real, cited nodes covering the ancient world through roughly 1500 CE** — Mesopotamian,
-> Egyptian, Vedic and Indian, Chinese, Greek, Roman, Persian, Hebrew, early Christian, Islamic
-> Golden Age and post-Mongol scholarship, West African manuscript culture, Mesoamerica, and
-> European scholasticism and early humanism as one region among several. Plus **10 cited
+> **164 real, cited nodes across 10 domains, covering the ancient world through roughly 1800 CE** —
+> Mesopotamian, Egyptian, Vedic and Indian, Chinese, Greek, Roman, Persian, Hebrew, early Christian,
+> Islamic Golden Age and post-Mongol scholarship, West African manuscript culture, Ethiopian law,
+> Mesoamerican and Andean records, Edo Japan, and European scholasticism, humanism and the
+> Scientific Revolution as regions among several rather than the centre. Plus **17 cited
 > cross-connections** tracing how those traditions actually reached each other. Every node and
 > every connection carries a working citation. See
 > [What this is not, yet](#what-this-is-not-yet).
@@ -44,7 +46,7 @@ Any equivalent works — `npx serve`, `php -S localhost:8000`, VS Code's Live Se
 
 ## Using the tree
 
-The page opens focused on a single domain at a readable zoom. At 127 nodes the whole tree is
+The page opens focused on a single domain at a readable zoom. At 164 nodes the whole tree is
 roughly 10:1 — legible only once you zoom into part of it — so the full view is something you ask
 for rather than what you land on.
 
@@ -190,8 +192,8 @@ the model is still settling:
 - accounts, authentication, or a database
 - voting, ranking, or an in-app review system
 - theming or a light mode
-- **anything after ~1500 CE.** The tree stops around the end of the fifteenth century. No scientific
-  revolution, no Enlightenment, no modern topics at the leaves.
+- **anything after ~1800 CE.** The tree stops around the end of the eighteenth century. No industrial
+  era, no modern science, no modern topics at the leaves.
 - **no leaves at all yet.** Everything so far is roots, trunks and branches. The renderer handles
   arbitrary depth — an earlier pass tested four levels — but no current node exercises it.
 - **whole traditions still missing** — Japanese, Korean, Tibetan, sub-Saharan African beyond

@@ -31,6 +31,8 @@ The validator prints this list on every run.
 | `nyaya-sutras` | The date range is broad and the attribution to Akṣapāda Gautama is traditional. | A reference on the Nyāya school's textual history. |
 | `dresden-codex` | The holding library itself hedges: the codex was "probably created in the north or northeast of Yucatán" in the "later post-classical period (ca. 1300-1521)". The dating rests on stylistic inference, not archaeological evidence. | A Maya-studies reference giving the current scholarly range and the basis for it. |
 | `sayana-rigveda-commentary` | The commentary itself is not in doubt, but the citation is a text edition and does not establish Sāyaṇa's dates or the usual attribution of his work to Vijayanagara patronage. The node asserts only "14th century". | A scholarly source for Sāyaṇa's dates and his position under Vijayanagara. |
+| `tarikh-al-fattash` | Authorship and layering are contested. Parts of the received text appear to have been reworked in the nineteenth century, and the attribution to Maḥmūd Ka'ti is not secure. | A source addressing the manuscript recensions and the nineteenth-century interpolations directly. |
+| `fetha-nagast` | The Ge'ez translation's date is given variously; the node asserts only that it was in use by the sixteenth century. The underlying Arabic compilation is earlier. | A source dating the Ge'ez translation and separating it from the Arabic original. |
 
 Anything moved to `"verified": true` should have its row deleted from this table in the same
 pull request.
@@ -68,6 +70,18 @@ Added during the 1200–1500 pass:
 | Kabīr, and Bhakti devotional poetry generally (15th c.) | Religion | No entry on the reference sites checked. The Indian subcontinent is currently represented in this window by mathematics (Mādhava) and by Sāyaṇa's commentary, but not by the Bhakti movement the brief called for. |
 | Vijayanagara-era scholarship as such | Several | No World History Encyclopedia article at the obvious slug; needs a different reference work. |
 | *Huangdi Neijing*, *Shennong Bencao Jing* | Medicine | Still outstanding from the previous pass. Chinese medicine remains unrepresented. |
+
+Added during the 1500–1800 pass:
+
+| Intended node | Domain | What is needed |
+| --- | --- | --- |
+| Aḥmad Bābā al-Tinbuktī (1556–1627) | Law / History | Named directly in the brief and still missing. Hunwick's Ta'rīkh al-Sūdān volume discusses him at length and would support a node, but a citation that squarely establishes *his own* works and dates would be better. Worth doing properly rather than approximately. |
+| Taqī al-Dīn, Istanbul observatory (1577) | Astronomy | No verified citation found. MacTutor has no biography and the reference sites checked returned nothing usable. Ottoman astronomy is currently represented only by Ali Qushjī, a century earlier. |
+| Kangxi Dictionary (1716) and *Siku Quanshu* (1782) | Language | Both would fit `lexicography-encyclopedism` exactly. The obvious World History Encyclopedia slug redirects to a search page. |
+| Nebrija, *Gramática castellana* (1492) | Language | Archive.org search returned nothing under the expected titles. This is the first grammar of a modern European vernacular and its absence is felt. |
+| Sir William Jones, Third Anniversary Discourse (1786) | Language | Same. The Indo-European argument is a natural cross-connection to the Sanskrit material already on the tree. |
+| Quesnay, *Tableau économique* (1758) | Economics | Archive.org search returned nothing. The physiocrats are therefore missing from `political-economy`. |
+| Telescope and spinning jenny as their own nodes | Technology | Galileo's telescopic work is covered under `galileo-sidereus-nuncius`, but the instrument itself has no node; the obvious article slugs 404 or redirect. Textile machinery is entirely absent. |
 
 ---
 
@@ -191,6 +205,28 @@ Other properties worth keeping true if this is extended:
 - Cross-links use `vector-effect: non-scaling-stroke`. Euclid to Toledo spans over 6,000px, so at
   a zoom that fits both ends a normal stroke renders sub-pixel and the overlay silently vanishes.
 
+### Retuning again for 164 nodes and 10 trunks
+
+Two new trunks and 29 new foundational texts took the tree from 127 to 164 nodes. With the
+inherited configuration the layout still held — **0 collisions, 0 detached links** — but width went
+from 7,933px to 10,205px and the ratio from 10.4:1 back out to 13.3:1. Same remedy as last time,
+measured the same way:
+
+| Config | Width | Ratio | Collisions | Root block depth |
+| --- | --- | --- | --- | --- |
+| `ROOT_ROWS 5, DX_DOWN 68` (inherited) | 10,205px | 13.3:1 | 0 | — |
+| `ROOT_ROWS 6, DX_DOWN 58` | 9,333px | 11.3:1 | 0 | — |
+| **`ROOT_ROWS 7, DX_DOWN 50`** (shipped) | **8,738px** | **9.9:1** | **0** | 468px |
+| `ROOT_ROWS 8, DX_DOWN 44` | 8,327px | 8.9:1 | 0 | 526px |
+
+Eight rows measured better on every number, and was still rejected. The canopy is only 355px deep,
+so at eight rows the root block is about 1.5× the height of the tree above ground and the thing
+stops reading as a tree. Seven rows captures most of the gain and keeps roots and canopy in
+proportion. **This is the one place in the layout where the metaphor overrules the measurement**,
+and it is worth knowing that the next pass will face the same trade-off harder.
+
+Note the ratio is now better than it was at 127 nodes (9.9 against 10.4) despite 37 more nodes.
+
 ### Navigation: what was decided
 
 The aspect ratio itself is unchanged — the tree is still about **13.8:1**, because all 64
@@ -233,7 +269,49 @@ it is already carrying most of the width, and it is the trunk most likely to gro
 
 ---
 
-## 5. Deployment and CI
+## 5. The 1500–1800 pass: taxonomy decision
+
+Three clusters were requested — economics/trade, invention/technology, and language. The question
+was whether each needed a new top-level trunk or fitted under an existing one. Two got trunks, one
+did not.
+
+**Language: no new trunk.** `language-rhetoric` already carries `grammar` and
+`lexicography-encyclopedism`, which is exactly what dictionary and grammar codification is. Johnson's
+Dictionary sits there without strain. A "Linguistics" trunk would have duplicated a trunk that
+already exists, and split `translation-transmission` away from the grammar work it belongs beside.
+
+**Economics & Trade: new trunk.** Without one the domain scatters three ways — Smith to
+`philosophy/political-philosophy` (he held a moral philosophy chair, so this is defensible), Mun to
+`law-governance/statecraft`, Pacioli to `mathematics` (the *Summa* genuinely is an arithmetic
+textbook). Each placement is individually arguable and collectively wrong: it would hide the fact
+that these became one subject during precisely this window. Branches: `accounting-finance`,
+`political-economy`, `trade-networks`.
+
+**Technology & Engineering: new trunk.** This was already logged as a structural gap in §3 — *De
+Architectura* and al-Idrīsī were left out of earlier passes for want of a home. Of the four items in
+this cluster, three have nowhere else to go at all: the steam engine, *Tiangong Kaiwu*, and the press
+itself. Only the telescope has a plausible alternative home (astronomy), and putting it there would
+misrepresent an instrument whose reach went well past astronomy. Branches: `printing-media`,
+`scientific-instruments`, `power-machinery`.
+
+**No third trunk for geography or exploration.** Trade-route documentation goes to
+`economics-trade/trade-networks`; voyage and ethnographic accounts follow the precedent already set
+by Ibn Baṭṭūṭa's *Riḥla* under `history-historiography/biography-ethnography`. That keeps the trunk
+count at ten rather than eleven, and neither node type looked strained in the new home.
+
+### Representing the colonial period
+
+The brief asked that the Age of Exploration not be flattened into a progress narrative, and two
+nodes carry that weight rather than a disclaimer. The **Florentine Codex** is described as surviving
+*because* the same colonial project that produced it was destroying the books it replaced —
+preservation and destruction by the same hands. **Guamán Poma's Corónica** is knowledge produced by
+the colonised about the colonisers, and ignored for three centuries. Both are cited to primary
+editions. This is a start, not sufficient: the extraction side of the period is still
+under-represented relative to the production side.
+
+---
+
+## 6. Deployment and CI
 
 The site is live at <https://panosophia.vercel.app>, deployed from `main` on Vercel with **no build
 configuration at all** — no build command, no framework preset, no `vercel.json`. The static-site
@@ -290,7 +368,7 @@ canvas, which is what d3-zoom needs. Worth a real-device check before promoting 
 
 ---
 
-## 6. Notes on citation sources
+## 7. Notes on citation sources
 
 Practical findings from assembling this pass, worth knowing before you spend an afternoon on it:
 
@@ -327,3 +405,27 @@ Found during the 1200–1500 pass — all three are ways a citation can look fin
   Museum. The Timbuktu node cites World History Encyclopedia instead.
 - **MacTutor has no biography for every figure you would expect** — Ibn al-Shāṭir has none. Do not
   assume a URL pattern that works for one name works for another; check it.
+
+Found during the 1500–1800 pass — a fourth trap, and some outstanding debt:
+
+- **Disambiguation pages are not sources.** `worldhistory.org/Vesalius/` returns 200, contains the
+  word "Vesalius", and passes every check described above — but the page is literally *"There are
+  multiple pages about 'Vesalius' on our website. Here's a list."* It is an index with no content.
+  The real article is at `/Andreas_Vesalius/`. Any check should reject a final URL containing
+  `/disambiguation/`, and the disambiguation link lists are JS-rendered, so you cannot scrape the
+  target — search for the full-name slug instead.
+- **13 existing citations point at disambiguation pages** and need replacing. They were passed over
+  in the previous round's audit because the redirect looked benign. Outstanding:
+  `astronomy`, `medicine`, `law-governance`, `history-historiography`, `pharmacology`,
+  `lexicography-encyclopedism`, `cosmogony-myth`, `edwin-smith-papyrus`, `ebers-papyrus`,
+  `ibn-sina-canon`, `isidore-etymologiae`, `epic-of-gilgamesh`, `i-ching`. None is factually wrong —
+  each points at the right *subject* — but an index page does not evidence anything, and this
+  project's whole claim is that every node is traceable. **This is the highest-value cleanup
+  outstanding.**
+- **Archive.org's `advancedsearch.php` API is far better than guessing identifiers**, which failed on
+  five of six attempts. Query it with `title:("...")` and read back identifier, title and year. Still
+  confirm the item: a search for *Kaitai Shinsho* returned a **PlayStation 2 game guide** as the top
+  hit, and a search for Aḥmad Bābā returned a paper on actinomycetes in salt lakes.
+- **Guessed article ids silently land on other articles.** `worldhistory.org/article/2166/the-invention-of-the-telescope/`
+  resolves to an article about the steam engine in the British Industrial Revolution. It was useful —
+  but it is not a telescope citation.

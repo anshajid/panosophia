@@ -25,15 +25,16 @@
   var SOIL_Y    = 0;     // the ground line
   var ROOT_GAP  = 120;   // how far the first rank of roots sits below the soil
   var DY_DOWN   = 125;   // vertical gap between root levels
-  var DX_DOWN   = 68;    // horizontal gap between root siblings
+  var DX_DOWN   = 50;    // horizontal gap between root siblings
   var TRUNK_GAP = 90;    // clear space demanded between two domains' widest points
 
   /* Foundational-text titles are long, so at one node per row they need ~220px of clear
      width each and a domain with a dozen texts becomes absurdly wide. Dropping each
      successive sibling onto one of ROOT_ROWS staggered rows lets them pack far tighter:
-     same-row neighbours end up ROOT_ROWS * DX_DOWN apart. It also happens to look more
+     same-row neighbours end up ROOT_ROWS * DX_DOWN apart. Retuned to 7 rows at 164 nodes;
+     see NOTES.md for the measured width/ratio table behind that choice. It also happens to look more
      like a root system than a single straight rank does. */
-  var ROOT_ROWS   = 5;
+  var ROOT_ROWS   = 7;
   var ROOT_STAGGER = 58; // vertical offset between staggered root rows
 
   var RADIUS = { trunk: 13, branch: 9, leaf: 6, root: 8 };
