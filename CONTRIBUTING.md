@@ -285,7 +285,7 @@ node scripts/validate-data.js
 A successful run prints:
 
 ```
-✓ data/nodes.json is valid — 127 nodes (86 root, 8 trunk, 33 branch, 0 leaf), 10 cross-connections.
+✓ data/nodes.json is valid — 164 nodes (115 root, 10 trunk, 39 branch, 0 leaf), 17 cross-connections.
 ```
 
 It also lists every node currently flagged `"verified": false`, so disputed entries stay visible.
