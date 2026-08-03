@@ -2,6 +2,20 @@
   "$schema": "./schema.json",
   "nodes": [
     {
+      "id": "zz-test-dummy-node",
+      "title": "TEST DUMMY NODE — do not merge",
+      "type": "root",
+      "parent_id": "mathematics",
+      "era": "test",
+      "description": "Throwaway node used to verify that Vercel posts a working preview deployment on a pull request. This branch is never merged.",
+      "source": "Not a real work",
+      "author": "Preview test",
+      "citation": "MacTutor History of Mathematics Archive, history topics index",
+      "citation_url": "https://mathshistory.st-andrews.ac.uk/HistTopics/",
+      "verified": true,
+      "links": []
+    },
+    {
       "id": "mathematics",
       "title": "Mathematics",
       "type": "trunk",
