@@ -24,11 +24,12 @@
 var DagLayout = (function () {
   "use strict";
 
-  var LAYER_BIN   = 26;   // nodes within this many px of each other order together
-  var X_PAD       = 26;   // clear space demanded between two labels
-  var MIN_STEP    = 60;   // never place two nodes closer than this, however short their labels
-  var SWEEPS      = 24;   // decrossing passes; converges long before this at present scale
-  var REFINE      = 12;   // median-tightening passes
+  var LAYER_BIN     = 26;  // nodes within this many px of each other order together
+  var X_PAD         = 26;  // clear space demanded between two labels
+  var MIN_STEP      = 60;  // never place two nodes closer than this, however short their labels
+  var SWEEPS        = 24;  // decrossing passes; converges long before this at present scale
+  var REFINE        = 12;  // median-tightening passes
+  var COMPONENT_GAP = 70;  // clear space between two disconnected parts of the graph
 
   /* ---------------------------------------------------------------- helpers */
 
@@ -189,6 +190,75 @@ var DagLayout = (function () {
       }
     }
 
+    // --- 5. compaction -------------------------------------------------------
+    // The refine pass above pulls each node toward its neighbours' median but has no global
+    // anchor, so a connected component drifts wherever the pull takes it while isolated nodes
+    // stay at their row's local origin of zero. Left alone that produces a bounding box which is
+    // almost entirely empty — measured at 1,870px wide holding at most 199px of content at any
+    // one height — and anything that fits to those bounds renders the graph tiny.
+    //
+    // Fix: treat each connected component as a rigid block, then pack the blocks. Relative
+    // positions inside a component are untouched, so the crossing count decided above survives.
+    (function compact() {
+      var adj = new Map();
+      var ids = nodes.map(function (n) { return n.id; });
+      ids.forEach(function (id) { adj.set(id, []); });
+      edges.forEach(function (e) {
+        if (!adj.has(e.from) || !adj.has(e.to)) return;
+        adj.get(e.from).push(e.to);
+        adj.get(e.to).push(e.from);
+      });
+
+      var seen = new Set();
+      var comps = [];
+      ids.forEach(function (id) {
+        if (seen.has(id)) return;
+        var stack = [id], members = [];
+        seen.add(id);
+        while (stack.length) {
+          var c = stack.pop();
+          members.push(c);
+          adj.get(c).forEach(function (k) { if (!seen.has(k)) { seen.add(k); stack.push(k); } });
+        }
+        comps.push(members);
+      });
+
+      var byIdLocal = new Map();
+      nodes.forEach(function (n) { byIdLocal.set(n.id, n); });
+
+      var blocks = comps.map(function (members) {
+        var left = Infinity, right = -Infinity, topY = Infinity;
+        members.forEach(function (id) {
+          var n = byIdLocal.get(id);
+          var hw = n.halfWidth || 40;
+          left = Math.min(left, xOf.get(id) - hw);
+          right = Math.max(right, xOf.get(id) + hw);
+          topY = Math.min(topY, n.y);
+        });
+        return { members: members, left: left, width: right - left, topY: topY, size: members.length };
+      });
+
+      // Biggest block first so the substantive part of the graph sits centrally, then by date.
+      blocks.sort(function (a, b) { return b.size - a.size || a.topY - b.topY; });
+
+      // Lay the blocks out left to right, alternating sides around the largest one so the result
+      // stays roughly balanced rather than trailing off in one direction.
+      var ordered = [];
+      blocks.forEach(function (b, i) { (i % 2 ? ordered.push : ordered.unshift).call(ordered, b); });
+
+      var cursor = 0;
+      ordered.forEach(function (b) {
+        b.shift = cursor - b.left;
+        cursor += b.width + COMPONENT_GAP;
+      });
+
+      var total = cursor - COMPONENT_GAP;
+      var centre = total / 2;
+      ordered.forEach(function (b) {
+        b.members.forEach(function (id) { xOf.set(id, xOf.get(id) + b.shift - centre); });
+      });
+    })();
+
     // --- results -------------------------------------------------------------
     nodes.forEach(function (n) { n.x = xOf.get(n.id) || 0; });
 
@@ -246,7 +316,7 @@ var DagLayout = (function () {
   }
 
   return { layout: layout, countCrossings: countCrossings, settings: {
-    LAYER_BIN: LAYER_BIN, X_PAD: X_PAD, MIN_STEP: MIN_STEP, SWEEPS: SWEEPS } };
+    LAYER_BIN: LAYER_BIN, X_PAD: X_PAD, MIN_STEP: MIN_STEP, SWEEPS: SWEEPS, COMPONENT_GAP: COMPONENT_GAP } };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = DagLayout;
