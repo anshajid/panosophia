@@ -2,6 +2,19 @@
   "$schema": "./schema.json",
   "nodes": [
     {
+      "id": "zz-test-broken-citation",
+      "title": "TEST BROKEN NODE — missing citation_url",
+      "type": "root",
+      "parent_id": "mathematics",
+      "era": "test",
+      "description": "Deliberately invalid: has a citation but no citation_url. CI must reject this and block the merge.",
+      "source": "Not a real work",
+      "author": "CI test",
+      "citation": "Some source with no URL",
+      "verified": true,
+      "links": []
+    },
+    {
       "id": "mathematics",
       "title": "Mathematics",
       "type": "trunk",
