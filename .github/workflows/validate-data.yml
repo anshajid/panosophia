@@ -1,11 +1,13 @@
 name: Validate tree data
 
+# Runs on every pull request, not just ones touching data/.
+#
+# "validate" is a required status check on main. A path-filtered workflow simply does
+# not run for a PR that misses the filter, so the required check never reports and the
+# PR waits for it forever. The validator is a dependency-free script that finishes in
+# seconds, so running it always is cheaper than the trap.
 on:
   pull_request:
-    paths:
-      - "data/**"
-      - "scripts/validate-data.js"
-      - ".github/workflows/validate-data.yml"
   push:
     branches: [main]
 

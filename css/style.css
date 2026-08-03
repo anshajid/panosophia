@@ -392,4 +392,15 @@ html, body {
 @media (max-width: 640px) {
   .tagline, .hint, .legend { display: none; }
   .panel { top: auto; bottom: 12px; right: 12px; left: 12px; width: auto; max-height: 52vh; }
+
+  /* Five controls need ~490px on one row. Below that, nowrap does not shrink them —
+     it pushes the last two off-screen where they cannot be tapped at all. Wrapping is
+     the lesser evil on a phone. align-content is pinned so the wrapped rows do not
+     stretch, which is the bug that made nowrap necessary in the first place. */
+  .controls {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-end;
+    row-gap: 6px;
+  }
 }
