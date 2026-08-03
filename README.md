@@ -1,5 +1,10 @@
 # Panosophia — the Knowledge Tree
 
+**Live: <https://panosophia.vercel.app>**
+
+[![Validate tree data](https://github.com/anshajid/panosophia/actions/workflows/validate-data.yml/badge.svg)](https://github.com/anshajid/panosophia/actions/workflows/validate-data.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 An explorable map of human knowledge, drawn literally as a tree.
 
 - **Roots** are the foundational texts everything grew out of — *Elements*, the *Analects*, *Al-Jabr*.
@@ -90,6 +95,16 @@ Adding a book, a field or a topic means adding **one object to one JSON file**. 
 to know JavaScript, install anything, or run the site. You can do it entirely in the GitHub web
 interface.
 
+**Every pull request gets checked and previewed automatically:**
+
+- **CI validation** — `scripts/validate-data.js` runs on any PR touching `/data`. It is a required
+  check, so a node with a missing citation, a broken `parent_id`, a duplicate id or a malformed
+  connection cannot be merged. You get a plain-language error naming the node and the problem.
+- **A live preview** — Vercel builds your branch and posts a URL on the PR. You can see your node
+  on the actual tree before anyone reviews it, and so can the reviewer.
+
+You do not have to run anything locally for either of these to work.
+
 Read **[CONTRIBUTING.md](CONTRIBUTING.md)** — it walks through it start to finish.
 
 If you do want to check your work locally:
@@ -158,8 +173,14 @@ any edge that merely restates a `parent_id` relationship.
 
 ## Deploying
 
-It is a static site, so GitHub Pages serves it as is: **Settings → Pages → Deploy from a branch →
-`main` / `root`**. No build, no CI step, no configuration.
+It is a static site with no build step, so it deploys as-is.
+
+**Production** is on Vercel at <https://panosophia.vercel.app>, connected to this repo: a push to
+`main` redeploys, and every pull request gets its own preview URL. There is no build command, no
+framework preset and no `vercel.json` — Vercel serves the files exactly as they sit in the repo.
+
+GitHub Pages works equally well if you would rather self-host: **Settings → Pages → Deploy from a
+branch → `main` / `root`**.
 
 ## What this is not, yet
 

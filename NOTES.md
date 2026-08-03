@@ -233,7 +233,64 @@ it is already carrying most of the width, and it is the trunk most likely to gro
 
 ---
 
-## 5. Notes on citation sources
+## 5. Deployment and CI
+
+The site is live at <https://panosophia.vercel.app>, deployed from `main` on Vercel with **no build
+configuration at all** — no build command, no framework preset, no `vercel.json`. The static-site
+decision from the first phase held: the repo deploys exactly as it sits.
+
+**Parity was measured, not eyeballed.** Local and live were both fingerprinted — node count, link
+count, detached links, label collisions, tree extent, and a hash of all 127 node titles and
+positions to two decimal places. The position hash was identical (`de725489`). The only difference
+was `getBBox().height`, 765 vs 767, which is text-ink rasterisation: the layout-only node extent
+was 707 on both.
+
+### Things worth knowing
+
+- **Preview deployments were gated behind Vercel SSO.** The team default is
+  `ssoProtection: all_except_custom_domains`, which leaves production public but makes every PR
+  preview redirect to `vercel.com/login`. An outside contributor would have got a preview URL
+  neither they nor a reviewer could open, which defeats the point. SSO protection is now off for
+  this project. If previews ever start asking for a login again, that setting has been re-enabled.
+- **Branch protection does nothing to admins unless you say so.** `enforce_admins: false` meant the
+  owner could merge straight through a failing required check — which happened during testing, and
+  a deliberately-broken test node briefly landed on `main` before being removed. It is now
+  `enforce_admins: true`, and a merge attempt against a failing check returns
+  `405 Required status check "validate" is failing`. Production never served the bad data.
+- **Vercel opens an unsolicited PR** to install Web Analytics, which edits `index.html`. It was
+  closed and its branch deleted. Expect it to reappear if the integration is re-enabled.
+- **`innerWidth` is not the CSS layout width** in the automation browser used for testing — it
+  reported 542 for a 375px viewport. Measure responsive behaviour with
+  `document.documentElement.clientWidth`. An earlier version of the mobile check compared against
+  `innerWidth` and wrongly reported the top bar as fitting.
+- **The opening zoom is computed once at load.** If the viewport is still settling at that moment
+  the tree can open smaller than intended (0.55 rather than 0.89 was seen once). Fresh loads are
+  consistent at 0.887. This follows from the deliberate decision that resizing does not refit; it is
+  not new, and it is still far more readable than the fit-everything view.
+
+### Mobile
+
+The top bar genuinely broke at phone widths and was fixed. Five controls need about 490px on one
+row; `flex-wrap: nowrap` — added earlier to stop the buttons wrapping over the canvas — does not
+shrink them, it pushes them off-screen. At 375px the last two controls sat at x=447 and x=542 on a
+375px-wide viewport, completely unreachable.
+
+Wrapping is now re-enabled below 640px only, with `align-content: flex-start` so the wrapped rows
+cannot stretch (that stretching was the original reason for `nowrap`). Measured after the fix:
+
+| Width | Rows | Off-screen controls | Overlaps | Horizontal scroll |
+| --- | --- | --- | --- | --- |
+| 375px | 3 | none | none | 0px |
+| 414px | 2 | none | none | 0px |
+| 1280px | 1 | none | none | 0px |
+
+Desktop is untouched. Mouse panning was verified at 414px; **touch panning could not be verified**
+— the automation browser cannot construct `TouchEvent` — though `touch-action: none` is set on the
+canvas, which is what d3-zoom needs. Worth a real-device check before promoting the link widely.
+
+---
+
+## 6. Notes on citation sources
 
 Practical findings from assembling this pass, worth knowing before you spend an afternoon on it:
 
